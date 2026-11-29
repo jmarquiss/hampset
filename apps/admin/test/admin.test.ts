@@ -128,6 +128,20 @@ describe('Cloudflare Access check', () => {
 });
 
 describe('member actions', () => {
+  it('records pending status when re-enabling a rejected signup', async () => {
+    const member = await addMember('pending');
+    expect((await call(`/members/${member.id}/disable`, 'POST')).status).toBe(204);
+    expect((await call(`/members/${member.id}/enable`, 'POST')).status).toBe(204);
+
+    expect(await statusOf(member.id)).toBe('pending');
+    const [latest] = (await call('/audit')).body;
+    expect(latest).toMatchObject({
+      action: 'enable',
+      changes: [{ after: 'pending', before: 'disabled', field: 'status' }],
+      targetUserId: member.id,
+    });
+  });
+
   it('logs role additions and removals, but not unchanged roles or missing members', async () => {
     const member = await addMember('active');
     for (const roles of [['coach'], ['coach', 'coach'], []]) {

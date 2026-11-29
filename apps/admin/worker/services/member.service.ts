@@ -117,6 +117,10 @@ export async function applyMemberAction(
   const db = getDb(database);
   const { from, run } = actions[action];
   const target = and(eq(user.id, id), or(...from.map(statusIs))) ?? sql`0`;
+  const after =
+    action === 'enable'
+      ? sql`case when ${user.approvedAt} is not null then 'active' else 'pending' end`
+      : sql`${action === 'delete' ? 'deleted' : action === 'disable' ? 'disabled' : 'active'}`;
   const results: unknown[] = await db.batch([
     db.insert(auditLog).select(
       db
@@ -131,9 +135,7 @@ export async function applyMemberAction(
           changes: sql`json_array(json_object('field', 'status', 'before',
             case when ${user.disabledAt} is not null then 'disabled'
               when ${user.approvedAt} is not null then 'active' else 'pending' end,
-            'after', ${action === 'delete' ? 'deleted' : action === 'disable' ? 'disabled' : 'active'}))`.as(
-            'changes',
-          ),
+            'after', ${after}))`.as('changes'),
         })
         /* eslint-enable perfectionist/sort-objects */
         .from(user)

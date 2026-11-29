@@ -1,4 +1,7 @@
+import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+
+import { IconButton } from './IconButton';
 
 /** A native modal dialog with keyboard dismissal, focus trapping and focus restoration. */
 export function Modal({
@@ -46,26 +49,14 @@ export function Modal({
         <h2 id={titleId} className="text-xl font-semibold">
           {title}
         </h2>
-        <button
-          type="button"
-          aria-label="Close"
+        <IconButton
+          icon={X}
+          label="Close"
+          size="md"
+          tone="muted"
           disabled={busy}
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-accent-light hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-light disabled:cursor-not-allowed disabled:opacity-50"
           onClick={onClose}
-        >
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
-        </button>
+        />
       </div>
       {children}
     </dialog>

@@ -1,4 +1,13 @@
-import { Card, DataTable, ErrorText, Loading, Modal, type Column } from '@club/shared/ui';
+import {
+  Card,
+  DataTable,
+  ErrorText,
+  IconButton,
+  Loading,
+  Modal,
+  type Column,
+} from '@club/shared/ui';
+import { Eye } from 'lucide-react';
 import { useState } from 'react';
 
 import { formatDate, useAudit, type AuditEntry } from '../lib/queries';
@@ -44,6 +53,7 @@ function AuditDetails({ entry, onClose }: { entry: AuditEntry; onClose: () => vo
           rows={entry.changes}
           rowKey={(change) => change.field}
           empty="No changes recorded."
+          stackOnMobile={false}
         />
       ) : (
         <p className="text-sm text-muted">Change details were not recorded for this entry.</p>
@@ -57,41 +67,40 @@ export function AuditList() {
   const { data: entries, error, isLoading } = useAudit();
   const [selectedEntry, setSelectedEntry] = useState<AuditEntry | null>(null);
   const columns: Column<AuditEntry>[] = [
-    { cell: (e) => formatDate(e.createdAt), className: 'md:whitespace-nowrap', header: 'When' },
-    { cell: (e) => e.actorEmail, className: 'wrap-anywhere', header: 'Admin' },
-    { cell: (e) => actionLabels[e.action], header: 'Action' },
+    {
+      cell: (e) => formatDate(e.createdAt),
+      className:
+        'max-md:col-start-1 max-md:row-start-1 max-md:self-center max-md:text-xs max-md:text-muted md:whitespace-nowrap',
+      header: 'When',
+      hideStackedLabel: true,
+    },
+    { cell: (e) => e.actorEmail, className: 'wrap-anywhere', header: 'Admin', hideOnMobile: true },
+    {
+      cell: (e) => actionLabels[e.action],
+      className: 'max-md:col-start-2 max-md:row-start-1 max-md:self-center max-md:text-right',
+      header: 'Action',
+      hideStackedLabel: true,
+    },
     {
       cell: (e) => e.targetEmail,
-      className: 'font-semibold wrap-anywhere',
+      className:
+        'font-semibold wrap-anywhere max-md:col-start-1 max-md:row-start-2 max-md:self-center',
       header: 'Member',
+      hideStackedLabel: true,
     },
     {
       cell: (entry) => (
-        <button
-          type="button"
-          className="inline-flex size-10 items-center justify-center rounded-full text-brand transition hover:bg-accent-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-light"
-          aria-label={`View ${actionLabels[entry.action].toLowerCase()} details for ${entry.targetEmail}`}
+        <IconButton
+          icon={Eye}
+          label={`View ${actionLabels[entry.action].toLowerCase()} details for ${entry.targetEmail}`}
           title="View activity details"
+          size="md"
           onClick={() => setSelectedEntry(entry)}
-        >
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
+        />
       ),
-      className: 'md:text-right',
+      className: 'max-md:col-start-2 max-md:row-start-2 max-md:text-right md:text-right',
       header: 'Details',
+      hideHeader: true,
       hideStackedLabel: true,
     },
   ];
@@ -104,7 +113,13 @@ export function AuditList() {
       <ErrorText error={error} />
       {isLoading && <Loading />}
       {entries && (
-        <DataTable columns={columns} rows={entries} rowKey={(e) => e.id} empty="No activity yet." />
+        <DataTable
+          columns={columns}
+          rows={entries}
+          rowKey={(e) => e.id}
+          empty="No activity yet."
+          mobileRowClassName="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:py-2"
+        />
       )}
     </Card>
   );

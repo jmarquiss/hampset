@@ -8,6 +8,7 @@ export * from './DataTable';
 export * from './Feedback';
 export * from './Form';
 export * from './Hero';
+export * from './IconButton';
 export * from './ListDetail';
 export * from './Navbar';
 export * from './Page';

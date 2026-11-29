@@ -8,9 +8,8 @@ export type { Member };
 type MemberAction = Exclude<AuditEntry['action'], 'update-roles'>;
 export type { AuditEntry, MemberAction };
 
-/** Formats an ISO timestamp as a UK date, e.g. "17 Nov 2026". */
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+/** Formats an ISO timestamp as a full UK date and time. */
+export const formatDate = (iso: string) => new Date(iso).toLocaleString('en-GB');
 
 export const useMembers = () =>
   useQuery({ queryFn: () => api<Member[]>('/members'), queryKey: ['members'] });

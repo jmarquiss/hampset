@@ -1,6 +1,15 @@
-import type { ReactNode } from 'react';
-
-import { Button, Card, DataTable, ErrorText, Loading, Tabs, type Column } from '@club/shared/ui';
+import {
+  Button,
+  Card,
+  DataTable,
+  ErrorText,
+  IconButton,
+  Loading,
+  Tabs,
+  type Column,
+} from '@club/shared/ui';
+import { Ban, Pencil } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
 import {
   formatDate,
@@ -9,6 +18,7 @@ import {
   type Member,
   type MemberAction,
 } from '../lib/queries';
+import { MemberModal } from './MemberModal';
 
 const statusTabs: { empty: string; label: ReactNode; status: Member['status'] }[] = [
   {
@@ -31,6 +41,8 @@ const statusTabs: { empty: string; label: ReactNode; status: Member['status'] }[
 export function MemberTable() {
   const { data, error, isLoading } = useMembers();
   const change = useMemberAction();
+
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const busy = change.isPending;
 
   const buttons = (member: Member) => {
@@ -56,9 +68,13 @@ export function MemberTable() {
         );
       case 'active':
         return (
-          <Button size="sm" variant="danger" onClick={act('disable', 'Remove access for')}>
-            Disable
-          </Button>
+          <IconButton
+            icon={Ban}
+            label={`Disable access for ${member.email}`}
+            title="Disable access"
+            tone="danger"
+            onClick={act('disable', 'Remove access for')}
+          />
         );
       case 'disabled':
         return (
@@ -82,33 +98,54 @@ export function MemberTable() {
     {
       // Email first: names come from Google and anyone can choose any name.
       cell: (member) => (
-        <>
+        <div>
           <p className="font-semibold wrap-anywhere">{member.email}</p>
           <p className="wrap-anywhere text-muted">{member.name}</p>
-        </>
+        </div>
       ),
+      className: 'max-md:self-center',
       header: 'Member',
       hideStackedLabel: true,
+    },
+    {
+      cell: (member) => (member.roles.length ? member.roles.join(', ') : 'No roles'),
+      header: 'Roles',
+      hideOnMobile: true,
     },
     {
       cell: (m) => formatDate(m.createdAt),
       className: 'md:whitespace-nowrap',
       header: 'Signed up',
+      hideOnMobile: true,
     },
     {
       cell: (member) => (
-        <fieldset disabled={busy} className="flex flex-wrap gap-2 max-md:pt-1 md:justify-end">
+        <fieldset disabled={busy} className="flex flex-wrap justify-end">
+          <IconButton
+            icon={Pencil}
+            label={`Edit ${member.email}`}
+            title="Edit member"
+            onClick={() => setSelectedMember(member)}
+          />
           {buttons(member)}
         </fieldset>
       ),
-      className: 'md:text-right',
+      className: 'max-md:w-16 max-md:self-center md:text-right',
       header: 'Actions',
+      hideHeader: true,
       hideStackedLabel: true,
     },
   ];
 
   return (
     <Card title="Manage access">
+      {selectedMember && (
+        <MemberModal
+          key={selectedMember.id}
+          member={selectedMember}
+          onClose={() => setSelectedMember(null)}
+        />
+      )}
       <ErrorText error={error ?? change.error} />
       {isLoading && <Loading />}
       {data && (
@@ -124,6 +161,7 @@ export function MemberTable() {
                   rows={members}
                   rowKey={(m) => m.id}
                   empty={tab.empty}
+                  mobileRowClassName="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:py-2"
                 />
               ),
               count: members.length,

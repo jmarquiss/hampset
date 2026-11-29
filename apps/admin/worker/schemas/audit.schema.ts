@@ -6,6 +6,15 @@ export const auditActionSchema = z.enum(auditActions);
 export const auditEntrySchema = z.object({
   action: auditActionSchema,
   actorEmail: z.string(),
+  changes: z
+    .array(
+      z.object({
+        after: z.union([z.string(), z.array(z.string())]),
+        before: z.union([z.string(), z.array(z.string())]),
+        field: z.enum(['roles', 'status']),
+      }),
+    )
+    .nullable(),
   createdAt: z.iso.datetime(),
   id: z.number().int(),
   targetEmail: z.string(),

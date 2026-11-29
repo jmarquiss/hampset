@@ -13,7 +13,7 @@ const { auditLog, user } = schema;
  * users and cascades to their sessions and linked Google account.
  */
 const actions: Record<
-  schema.AuditAction,
+  Exclude<schema.AuditAction, 'update-roles'>,
   { from: MemberStatus[]; run: (db: DB, where: SQL) => BatchItem<'sqlite'> }
 > = {
   approve: {
@@ -46,6 +46,7 @@ export async function listMembers(database: D1Database): Promise<Member[]> {
       email: true,
       id: true,
       name: true,
+      roles: true,
     },
     orderBy: (user, { asc }) => asc(user.createdAt),
   });
@@ -57,6 +58,48 @@ export async function listMembers(database: D1Database): Promise<Member[]> {
   }));
 }
 
+export async function updateMemberRoles(
+  database: D1Database,
+  id: string,
+  submittedRoles: Member['roles'],
+  actorEmail: string,
+) {
+  const db = getDb(database);
+  const roles = [...new Set(submittedRoles)].sort();
+  const target = eq(user.id, id);
+  const changed = and(
+    target,
+    sql`(
+    exists (select value from json_each(${user.roles}) except select value from json_each(${JSON.stringify(roles)}))
+    or exists (select value from json_each(${JSON.stringify(roles)}) except select value from json_each(${user.roles}))
+  )`,
+  );
+  const results = await db.batch([
+    db.insert(auditLog).select(
+      db
+        /* eslint-disable perfectionist/sort-objects -- must match the table's column order */
+        .select({
+          id: sql<number>`null`.as('id'),
+          actorEmail: sql<string>`${actorEmail}`.as('actor_email'),
+          action: sql<schema.AuditAction>`'update-roles'`.as('action'),
+          targetUserId: user.id,
+          targetEmail: user.email,
+          createdAt: sql<Date>`${Date.now()}`.as('created_at'),
+          changes:
+            sql`json_array(json_object('field', 'roles', 'before', json(${user.roles}), 'after', json(${JSON.stringify(roles)})))`.as(
+              'changes',
+            ),
+        })
+        /* eslint-enable perfectionist/sort-objects */
+        .from(user)
+        .where(changed),
+    ),
+    db.update(user).set({ roles, updatedAt: new Date() }).where(target).returning({ id: user.id }),
+  ]);
+
+  return results[1].length > 0;
+}
+
 export type MemberActionResult =
   | { currentStatus: ReturnType<typeof memberStatus>; kind: 'conflict' }
   | { kind: 'not-found' }
@@ -65,11 +108,19 @@ export type MemberActionResult =
 /** Applies the state change and its audit record in a single database batch. */
 export async function applyMemberAction(
   database: D1Database,
-  { action, actorEmail, id }: { action: schema.AuditAction; actorEmail: string; id: string },
+  {
+    action,
+    actorEmail,
+    id,
+  }: { action: Exclude<schema.AuditAction, 'update-roles'>; actorEmail: string; id: string },
 ): Promise<MemberActionResult> {
   const db = getDb(database);
   const { from, run } = actions[action];
   const target = and(eq(user.id, id), or(...from.map(statusIs))) ?? sql`0`;
+  const after =
+    action === 'enable'
+      ? sql`case when ${user.approvedAt} is not null then 'active' else 'pending' end`
+      : sql`${action === 'delete' ? 'deleted' : action === 'disable' ? 'disabled' : 'active'}`;
   const results: unknown[] = await db.batch([
     db.insert(auditLog).select(
       db
@@ -81,6 +132,10 @@ export async function applyMemberAction(
           targetUserId: user.id,
           targetEmail: user.email,
           createdAt: sql<Date>`${Date.now()}`.as('created_at'),
+          changes: sql`json_array(json_object('field', 'status', 'before',
+            case when ${user.disabledAt} is not null then 'disabled'
+              when ${user.approvedAt} is not null then 'active' else 'pending' end,
+            'after', ${after}))`.as('changes'),
         })
         /* eslint-enable perfectionist/sort-objects */
         .from(user)

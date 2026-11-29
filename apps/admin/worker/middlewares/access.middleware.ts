@@ -18,12 +18,13 @@ function keysFor(teamOrigin: string) {
 /**
  * Rejects requests without a valid Cloudflare Access login token, and puts the admin's email in
  * c.var.adminEmail. Access adds the token to every request it lets through, so this guards against
- * anything reaching the Worker another way. The check is skipped only on the Vite dev server with
- * ACCESS_AUD unset; production builds always enforce it.
+ * anything reaching the Worker another way. The check is skipped on the Vite dev server, where
+ * Wrangler's configured ACCESS_AUD would otherwise require a real token for local requests. Vite
+ * replaces import.meta.env.DEV in production builds, so deployed builds always enforce it.
  */
 export const requireAccess = createMiddleware<AdminEnv>(async (c, next) => {
   const { ACCESS_AUD: audience, ACCESS_TEAM_DOMAIN: team } = c.env;
-  if (import.meta.env.DEV && !audience) {
+  if (import.meta.env.DEV) {
     c.set('adminEmail', 'dev@localhost');
     return next();
   }

@@ -11,6 +11,8 @@ const { privateKey, publicKey } = await generateKeyPair('RS256');
 const adminEmail = 'admin@example.com';
 
 beforeAll(async () => {
+  // Exercise Access authentication rather than the local development bypass.
+  vi.stubEnv('DEV', false);
   const jwk = { ...(await exportJWK(publicKey)), alg: 'RS256', kid: 'test' };
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -38,9 +40,17 @@ function accessToken(
  * Calls the admin API as a signed-in admin from the admin page itself (same Origin, as a browser
  * sends), returning the status and parsed JSON body.
  */
-async function call(path: string, method = 'GET') {
-  const headers = { 'Cf-Access-Jwt-Assertion': await accessToken(), Origin: 'http://localhost' };
-  const res = await app.request(`/api${path}`, { headers, method }, env);
+async function call(path: string, method = 'GET', body?: unknown) {
+  const headers = {
+    'Cf-Access-Jwt-Assertion': await accessToken(),
+    'Content-Type': 'application/json',
+    Origin: 'http://localhost',
+  };
+  const res = await app.request(
+    `/api${path}`,
+    { body: body === undefined ? undefined : JSON.stringify(body), headers, method },
+    env,
+  );
   const text = await res.text();
   return { body: text ? JSON.parse(text) : null, status: res.status };
 }
@@ -118,6 +128,54 @@ describe('Cloudflare Access check', () => {
 });
 
 describe('member actions', () => {
+  it('records pending status when re-enabling a rejected signup', async () => {
+    const member = await addMember('pending');
+    expect((await call(`/members/${member.id}/disable`, 'POST')).status).toBe(204);
+    expect((await call(`/members/${member.id}/enable`, 'POST')).status).toBe(204);
+
+    expect(await statusOf(member.id)).toBe('pending');
+    const [latest] = (await call('/audit')).body;
+    expect(latest).toMatchObject({
+      action: 'enable',
+      changes: [{ after: 'pending', before: 'disabled', field: 'status' }],
+      targetUserId: member.id,
+    });
+  });
+
+  it('logs role additions and removals, but not unchanged roles or missing members', async () => {
+    const member = await addMember('active');
+    for (const roles of [['coach'], ['coach', 'coach'], []]) {
+      expect((await call(`/members/${member.id}/roles`, 'PUT', { roles })).status).toBe(204);
+    }
+    const audits = await db.query.auditLog.findMany({
+      where: eq(schema.auditLog.targetUserId, member.id),
+    });
+    expect(audits).toHaveLength(2);
+    expect(audits.map((entry) => entry.changes)).toEqual([
+      [{ after: ['coach'], before: [], field: 'roles' }],
+      [{ after: [], before: ['coach'], field: 'roles' }],
+    ]);
+    for (const entry of audits) {
+      expect(entry).toMatchObject({
+        action: 'update-roles',
+        actorEmail: adminEmail,
+        targetEmail: member.email,
+        targetUserId: member.id,
+      });
+    }
+    const saved = await db.query.user.findFirst({ where: eq(schema.user.id, member.id) });
+    expect(saved?.roles).toEqual([]);
+    expect((await call('/members/nope/roles', 'PUT', { roles: ['coach'] })).status).toBe(404);
+    expect(
+      await db.query.auditLog.findMany({ where: eq(schema.auditLog.targetUserId, 'nope') }),
+    ).toEqual([]);
+    expect((await call('/audit')).body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ action: 'update-roles', targetUserId: member.id }),
+      ]),
+    );
+  });
+
   it.each([
     { after: 'active', audit: 'approve', from: 'pending', method: 'POST', path: '/approve' },
     { after: 'disabled', audit: 'disable', from: 'pending', method: 'POST', path: '/disable' },
@@ -140,6 +198,7 @@ describe('member actions', () => {
         latest: expect.objectContaining({
           action: audit,
           actorEmail: adminEmail,
+          changes: [{ after: after ?? 'deleted', before: from, field: 'status' }],
           targetEmail: member.email,
           targetUserId: member.id,
         }),

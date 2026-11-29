@@ -1,3 +1,4 @@
+import { Menu, X } from 'lucide-react';
 import {
   createContext,
   use,
@@ -75,13 +76,7 @@ export function Navbar({
               className="order-last rounded-full p-2 hover:bg-brand-light focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
             >
               <span className="sr-only">Menu</span>
-              <svg aria-hidden viewBox="0 0 24 24" className="size-6 stroke-current" fill="none">
-                <path
-                  strokeLinecap="round"
-                  strokeWidth="2"
-                  d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'}
-                />
-              </svg>
+              {open ? <X aria-hidden="true" size={24} /> : <Menu aria-hidden="true" size={24} />}
             </button>
             <nav
               ref={navRef}

@@ -1,11 +1,12 @@
 import { api } from '@club/shared/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { AuditAction as MemberAction, AuditEntry } from '../../worker/schemas/audit.schema';
+import type { AuditEntry } from '../../worker/schemas/audit.schema';
 import type { Member } from '../../worker/schemas/member.schema';
 
 export type { Member };
-export type { AuditAction as MemberAction, AuditEntry } from '../../worker/schemas/audit.schema';
+type MemberAction = Exclude<AuditEntry['action'], 'update-roles'>;
+export type { AuditEntry, MemberAction };
 
 /** Formats an ISO timestamp as a UK date, e.g. "17 Nov 2026". */
 export const formatDate = (iso: string) =>
@@ -40,6 +41,9 @@ export function useMemberRoles() {
   return useMutation({
     mutationFn: ({ id, roles }: { id: string; roles: Member['roles'] }) =>
       api(`/members/${id}/roles`, { body: { roles }, method: 'PUT' }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['members'] }),
+    onSettled: () =>
+      Promise.all(
+        ['members', 'audit'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      ),
   });
 }

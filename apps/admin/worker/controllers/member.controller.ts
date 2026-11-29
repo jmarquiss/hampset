@@ -16,14 +16,14 @@ export async function updateMemberRolesController(
   id: string,
   roles: Member['roles'],
 ) {
-  const updated = await updateMemberRoles(c.env.DB, id, roles);
+  const updated = await updateMemberRoles(c.env.DB, id, roles, c.var.adminEmail);
   return updated ? c.body(null, 204) : c.json({ error: 'Member not found' }, 404);
 }
 
 export async function memberActionController(
   c: Context<AdminEnv>,
   id: string,
-  action: schema.AuditAction,
+  action: Exclude<schema.AuditAction, 'update-roles'>,
 ) {
   const result = await applyMemberAction(c.env.DB, {
     action,

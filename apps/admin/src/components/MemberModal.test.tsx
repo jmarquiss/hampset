@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { Member } from '../lib/queries';
+
 import { MemberModal } from './MemberModal';
 
 const mutate = vi.fn();
@@ -16,7 +18,7 @@ const member = {
   name: 'Test Member',
   roles: [],
   status: 'active',
-} as const;
+} satisfies Member;
 
 beforeEach(() => {
   state.error = null;
@@ -74,21 +76,20 @@ describe('Member role modal', () => {
     expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(true);
   });
 
-  it('shows save errors and blocks dismissal while saving', () => {
+  it.each([
+    { closes: true, pending: false },
+    { closes: false, pending: true },
+  ])('handles Escape while pending=$pending', ({ closes, pending }) => {
     const onClose = vi.fn();
-    state.error = new Error('Could not save roles');
-    state.isPending = true;
-    render(<MemberModal member={{ ...member, roles: [] }} onClose={onClose} />);
-    expect(screen.getByRole('alert').textContent).toBe('Could not save roles');
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Close' }).disabled).toBe(true);
-    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
-    expect(onClose).not.toHaveBeenCalled();
-  });
+    state.isPending = pending;
+    if (pending) state.error = new Error('Could not save roles');
 
-  it('dismisses on Escape when idle', () => {
-    const onClose = vi.fn();
-    render(<MemberModal member={{ ...member, roles: [] }} onClose={onClose} />);
+    render(<MemberModal member={member} onClose={onClose} />);
+    if (pending) {
+      expect(screen.getByRole('alert').textContent).toBe('Could not save roles');
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Close' }).disabled).toBe(true);
+    }
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledTimes(Number(closes));
   });
 });

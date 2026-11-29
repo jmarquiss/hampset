@@ -6,6 +6,7 @@ export * from './Container';
 export * from './cx';
 export * from './DataTable';
 export * from './Feedback';
+export * from './Form';
 export * from './Hero';
 export * from './ListDetail';
 export * from './Navbar';

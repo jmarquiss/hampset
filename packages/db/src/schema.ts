@@ -83,7 +83,7 @@ export const verification = sqliteTable(
 
 // ---- Club tables ----
 
-export const auditActions = ['approve', 'disable', 'enable', 'delete'] as const;
+export const auditActions = ['approve', 'disable', 'enable', 'delete', 'update-roles'] as const;
 export type AuditAction = (typeof auditActions)[number];
 
 /** One admin action on a member. The target's email is copied so entries outlive the user. */
@@ -94,4 +94,11 @@ export const auditLog = sqliteTable('audit_log', {
   targetUserId: text('target_user_id').notNull(),
   targetEmail: text('target_email').notNull(),
   createdAt,
+  changes: text('changes', { mode: 'json' }).$type<
+    {
+      after: string | string[];
+      before: string | string[];
+      field: 'roles' | 'status';
+    }[]
+  >(),
 });

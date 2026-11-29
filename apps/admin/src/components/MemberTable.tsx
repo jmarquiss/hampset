@@ -85,21 +85,16 @@ export function MemberTable() {
       // Email first: names come from Google and anyone can choose any name.
       cell: (member) => (
         <div>
-          <button
-            type="button"
-            className="text-left font-semibold wrap-anywhere text-brand underline underline-offset-4"
-            onClick={() => setSelectedMember(member)}
-          >
-            {member.email}
-          </button>
+          <p className="font-semibold wrap-anywhere">{member.email}</p>
           <p className="wrap-anywhere text-muted">{member.name}</p>
-          <p className="mt-2 text-sm text-muted">
-            {member.roles.length ? `Roles: ${member.roles.join(', ')}` : 'No roles'}
-          </p>
         </div>
       ),
       header: 'Member',
       hideStackedLabel: true,
+    },
+    {
+      cell: (member) => (member.roles.length ? member.roles.join(', ') : 'No roles'),
+      header: 'Roles',
     },
     {
       cell: (m) => formatDate(m.createdAt),
@@ -109,6 +104,9 @@ export function MemberTable() {
     {
       cell: (member) => (
         <fieldset disabled={busy} className="flex flex-wrap gap-2 max-md:pt-1 md:justify-end">
+          <Button size="sm" variant="secondary" onClick={() => setSelectedMember(member)}>
+            Edit
+          </Button>
           {buttons(member)}
         </fieldset>
       ),

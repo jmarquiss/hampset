@@ -69,23 +69,6 @@ export function FormSection({ children, title }: { children: ReactNode; title: s
   );
 }
 
-/** A labelled checkbox using the shared theme and keyboard focus style. */
-export function Checkbox({ children, className, ...props }: Omit<ComponentProps<'input'>, 'type'>) {
-  return (
-    <label className="flex items-center gap-2">
-      <input
-        {...props}
-        type="checkbox"
-        className={cx(
-          'size-4 accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-light',
-          className,
-        )}
-      />
-      {children}
-    </label>
-  );
-}
-
 export function FormActions({ children }: { children: ReactNode }) {
   return <div className="flex justify-end gap-3">{children}</div>;
 }

@@ -1,13 +1,5 @@
 import { roles } from '@club/db';
-import {
-  Button,
-  Checkbox,
-  ErrorText,
-  Form,
-  FormActions,
-  FormSection,
-  Modal,
-} from '@club/shared/ui';
+import { Button, ErrorText, Form, FormActions, FormSection, Modal, Toggle } from '@club/shared/ui';
 import { useState } from 'react';
 
 import { formatDate, useMemberRoles, type Member } from '../lib/queries';
@@ -49,7 +41,7 @@ export function MemberModal({ member, onClose }: { member: Member; onClose: () =
       >
         <FormSection title="Roles">
           {roles.map((role) => (
-            <Checkbox
+            <Toggle
               key={role}
               checked={selectedRoles.includes(role)}
               onChange={(event) => {
@@ -61,7 +53,7 @@ export function MemberModal({ member, onClose }: { member: Member; onClose: () =
               }}
             >
               {role.charAt(0).toUpperCase() + role.slice(1)}
-            </Checkbox>
+            </Toggle>
           ))}
         </FormSection>
         <ErrorText error={change.error} />

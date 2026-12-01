@@ -4,13 +4,13 @@ import {
   ButtonLink,
   Card,
   CardGrid,
-  Checkbox,
   ErrorText,
   Form,
   Input,
   Loading,
-  PageTitle,
+  PageHeader,
   Textarea,
+  Toggle,
 } from '@club/shared/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -29,17 +29,17 @@ export function Coaches() {
   });
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-3xl text-brand">Coaches</h1>
-        {me.roles.includes('coach') && (
-          <ButtonLink as={Link} to="/coach-profile" className="ml-auto">
-            Edit my coach profile
-          </ButtonLink>
-        )}
-      </div>
-      <p className="mb-6 text-muted">
-        Browse the coaches at the club who are available to book for 1-to-1 coaching sessions.
-      </p>
+      <PageHeader
+        title="Coaches"
+        intro="Browse the coaches at the club who are available to book for 1-to-1 coaching sessions."
+        action={
+          me.roles.includes('coach') && (
+            <ButtonLink as={Link} to="/coach-profile">
+              Edit my coach profile
+            </ButtonLink>
+          )
+        }
+      />
       {isPending ? (
         <Loading />
       ) : error ? (
@@ -131,7 +131,7 @@ function CoachProfileForm({
             save.reset();
           }}
         />
-        <Checkbox
+        <Toggle
           checked={isVisible}
           onChange={(event) => {
             setIsVisible(event.target.checked);
@@ -139,7 +139,7 @@ function CoachProfileForm({
           }}
         >
           Show my profile in the coaches list
-        </Checkbox>
+        </Toggle>
         {save.error && <ErrorText error={save.error} />}
         <div className="flex items-center gap-3">
           <Button type="submit">{save.isPending ? 'Saving…' : 'Save profile'}</Button>
@@ -163,12 +163,14 @@ export function EditCoachProfile() {
   if (!isCoach) return <Navigate to="/coaches" replace />;
   return (
     <>
-      <PageTitle>My coach profile</PageTitle>
-      <div className="mb-6">
-        <ButtonLink as={Link} to="/coaches" variant="secondary">
-          View coaches
-        </ButtonLink>
-      </div>
+      <PageHeader
+        title="My coach profile"
+        action={
+          <ButtonLink as={Link} to="/coaches" variant="secondary">
+            View coaches
+          </ButtonLink>
+        }
+      />
       {isPending ? (
         <Loading />
       ) : error ? (

@@ -1,4 +1,4 @@
-import { ButtonLink, Container, NavItem, PageTitle, Shell } from '@club/shared/ui';
+import { ButtonLink, Container, NavItem, PageHeader, Shell } from '@club/shared/ui';
 
 import { AuditList } from './components/AuditList';
 import { MemberTable } from './components/MemberTable';
@@ -22,7 +22,7 @@ export function App() {
       }
     >
       <Container className="space-y-8 py-8">
-        <PageTitle>Admin dashboard</PageTitle>
+        <PageHeader title="Admin dashboard" />
         <MemberTable />
         <AuditList />
       </Container>

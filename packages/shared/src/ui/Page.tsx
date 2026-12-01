@@ -3,9 +3,25 @@ import type { ReactNode } from 'react';
 import { Container } from './Container';
 import { Prose } from './Prose';
 
-/** A page heading for app pages. */
-export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="mb-6 font-display text-3xl text-brand">{children}</h1>;
+/** An app page heading with an optional introduction and right-aligned action. */
+export function PageHeader({
+  action,
+  intro,
+  title,
+}: {
+  action?: ReactNode;
+  intro?: ReactNode;
+  title: ReactNode;
+}) {
+  return (
+    <header className="mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-3xl text-brand">{title}</h1>
+        {action ? <div className="ml-auto">{action}</div> : null}
+      </div>
+      {intro ? <p className="mt-3 text-muted">{intro}</p> : null}
+    </header>
+  );
 }
 
 /** A page with a title banner, followed by the page content in a `Container`. */

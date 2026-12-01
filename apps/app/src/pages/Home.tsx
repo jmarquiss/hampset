@@ -1,5 +1,5 @@
 import { club } from '@club/shared/club';
-import { Card, CardGrid, PageTitle } from '@club/shared/ui';
+import { Card, CardGrid, PageHeader } from '@club/shared/ui';
 import { siteUrl } from '@club/shared/urls';
 import { useOutletContext } from 'react-router';
 
@@ -30,7 +30,7 @@ export function Home() {
 
   return (
     <>
-      <PageTitle>{firstName ? `Welcome, ${firstName}` : 'Welcome'}</PageTitle>
+      <PageHeader title={firstName ? `Welcome, ${firstName}` : 'Welcome'} />
       <Card className="mb-6">
         <p>
           This is the new {club.shortName} members area. It's just getting started, and more

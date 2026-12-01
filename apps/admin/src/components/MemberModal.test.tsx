@@ -53,7 +53,7 @@ describe('Member role modal', () => {
       expect(screen.getByText(value)).toBeTruthy();
     }
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Coach' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Coach' }));
     expect(mutate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(mutate).toHaveBeenCalledWith(
@@ -67,13 +67,13 @@ describe('Member role modal', () => {
   it('discards changes on Cancel and starts with persisted roles when reopened', () => {
     const onClose = vi.fn();
     const view = render(<MemberModal member={{ ...member, roles: ['coach'] }} onClose={onClose} />);
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('switch'));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledOnce();
     expect(mutate).not.toHaveBeenCalled();
     view.unmount();
     render(<MemberModal member={{ ...member, roles: ['coach'] }} onClose={onClose} />);
-    expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('switch').checked).toBe(true);
   });
 
   it.each([

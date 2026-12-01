@@ -16,4 +16,5 @@ export * from './Prose';
 export * from './Shell';
 export * from './Tabs';
 export * from './TextLink';
+export * from './Toggle';
 export * from './Modal';

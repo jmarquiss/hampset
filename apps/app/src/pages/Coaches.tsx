@@ -4,13 +4,13 @@ import {
   ButtonLink,
   Card,
   CardGrid,
-  Checkbox,
   ErrorText,
   Form,
   Input,
   Loading,
   PageTitle,
   Textarea,
+  Toggle,
 } from '@club/shared/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -131,7 +131,7 @@ function CoachProfileForm({
             save.reset();
           }}
         />
-        <Checkbox
+        <Toggle
           checked={isVisible}
           onChange={(event) => {
             setIsVisible(event.target.checked);
@@ -139,7 +139,7 @@ function CoachProfileForm({
           }}
         >
           Show my profile in the coaches list
-        </Checkbox>
+        </Toggle>
         {save.error && <ErrorText error={save.error} />}
         <div className="flex items-center gap-3">
           <Button type="submit">{save.isPending ? 'Saving…' : 'Save profile'}</Button>

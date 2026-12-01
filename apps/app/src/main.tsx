@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom';
 
 import { Layout } from './components/Layout';
 import './index.css';
+import { Coaches, EditCoachProfile } from './pages/Coaches';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { NotFound } from './pages/NotFound';
@@ -17,6 +18,8 @@ const router = createBrowserRouter([
   {
     children: [
       { element: <Home />, index: true },
+      { element: <Coaches />, path: '/coaches' },
+      { element: <EditCoachProfile />, path: '/coach-profile' },
       { element: <NotFound />, path: '*' },
     ],
     element: <Layout />,

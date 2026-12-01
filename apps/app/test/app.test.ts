@@ -13,7 +13,9 @@ const db = getDb(env.DB);
 const day = 24 * 60 * 60 * 1000;
 
 /** Creates a user with a live session, returning their id, email and request headers. */
-async function signedInUser(fields: { approvedAt?: Date; disabledAt?: Date } = {}) {
+async function signedInUser(
+  fields: { approvedAt?: Date; disabledAt?: Date; roles?: schema.Role[] } = {},
+) {
   // Without the sign-up gate, which needs a real OAuth request, so the helper can create users.
   const options = authOptions(env);
   const user = { ...options.user, validateUserInfo: undefined };
@@ -126,6 +128,103 @@ describe('member access', () => {
 
     const res = await app.request('/api/me', { headers: user.headers }, env);
     expect(res.headers.getSetCookie().some((c) => c.includes('session_token'))).toBe(true);
+  });
+});
+
+describe('coach profiles', () => {
+  const profile = {
+    description: 'Batting and bowling coaching',
+    isVisible: true,
+    name: 'Club Coach',
+    pricePerHourPence: 2550,
+  };
+
+  async function saveProfile(headers: Headers, body: unknown = profile) {
+    const requestHeaders = new Headers(headers);
+    requestHeaders.set('Content-Type', 'application/json');
+    return app.request(
+      '/api/me/coach-profile',
+      {
+        body: JSON.stringify(body),
+        headers: requestHeaders,
+        method: 'PUT',
+      },
+      env,
+    );
+  }
+
+  it('lets coaches create and update only their own profile and members view it', async () => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const member = await signedInUser({ approvedAt: new Date() });
+    const empty = await app.request('/api/me/coach-profile', { headers: coach.headers }, env);
+    expect(await empty.json()).toBeNull();
+    expect((await saveProfile(coach.headers)).status).toBe(200);
+    const updated = { ...profile, name: 'Updated Coach' };
+    expect(
+      await (await saveProfile(coach.headers, { ...updated, userId: member.id })).json(),
+    ).toEqual({ ...updated, id: coach.id });
+    const list = await app.request('/api/coaches', { headers: member.headers }, env);
+    expect(await list.json()).toContainEqual({ ...updated, id: coach.id });
+    expect((await saveProfile(member.headers)).status).toBe(403);
+    expect(
+      (await app.request('/api/me/coach-profile', { headers: member.headers }, env)).status,
+    ).toBe(403);
+  });
+
+  it('lets a coach hide and restore their profile without losing their details', async () => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const member = await signedInUser({ approvedAt: new Date() });
+    for (const isVisible of [false, true]) {
+      const saved = { ...profile, isVisible };
+      expect((await saveProfile(coach.headers, saved)).status).toBe(200);
+      const own = await app.request('/api/me/coach-profile', { headers: coach.headers }, env);
+      expect(await own.json()).toEqual({ ...saved, id: coach.id });
+      const list = await app.request('/api/coaches', { headers: member.headers }, env);
+      const profiles = await list.json<{ id: string }[]>();
+      expect(profiles.some(({ id }) => id === coach.id)).toBe(isVisible);
+    }
+  });
+
+  it.each([
+    { change: { roles: [] }, reason: 'coach role removed' },
+    { change: { disabledAt: new Date() }, reason: 'account disabled' },
+  ])('hides the profile and blocks editing when $reason', async ({ change }) => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const member = await signedInUser({ approvedAt: new Date() });
+    await saveProfile(coach.headers);
+    await db.update(schema.user).set(change).where(eq(schema.user.id, coach.id));
+    const list = await app.request('/api/coaches', { headers: member.headers }, env);
+    expect(await list.json()).not.toContainEqual(expect.objectContaining({ id: coach.id }));
+    expect((await saveProfile(coach.headers)).status).toBe(403);
+  });
+
+  it('deletes the profile when its member is deleted', async () => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    await saveProfile(coach.headers);
+    await db.delete(schema.user).where(eq(schema.user.id, coach.id));
+    expect(
+      await db.query.coachProfile.findFirst({ where: eq(schema.coachProfile.userId, coach.id) }),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    { name: '  ' },
+    { description: '' },
+    { description: 'x'.repeat(5001) },
+    { pricePerHourPence: -1 },
+    { pricePerHourPence: 25.5 },
+    { pricePerHourPence: '25' },
+    { isVisible: 'false' },
+  ])('rejects invalid profile fields: %j', async (invalid) => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    expect((await saveProfile(coach.headers, { ...profile, ...invalid })).status).toBe(400);
+  });
+
+  it('requires a session and active membership', async () => {
+    expect((await app.request('/api/coaches', {}, env)).status).toBe(401);
+    const pending = await signedInUser({ roles: ['coach'] });
+    expect((await app.request('/api/coaches', { headers: pending.headers }, env)).status).toBe(403);
+    expect((await saveProfile(pending.headers)).status).toBe(403);
   });
 });
 

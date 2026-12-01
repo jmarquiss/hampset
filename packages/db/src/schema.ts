@@ -83,6 +83,17 @@ export const verification = sqliteTable(
 
 // ---- Club tables ----
 
+export const coachProfile = sqliteTable('coach_profile', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description').notNull(),
+  pricePerHourPence: integer('price_per_hour_pence').notNull(),
+  isVisible: integer('is_visible', { mode: 'boolean' }).notNull().default(true),
+  updatedAt,
+});
+
 export const auditActions = ['approve', 'disable', 'enable', 'delete', 'update-roles'] as const;
 export type AuditAction = (typeof auditActions)[number];
 

@@ -1,5 +1,4 @@
 import { ButtonLink, Container, NavItem, PageTitle, Shell } from '@club/shared/ui';
-import { appUrl } from '@club/shared/urls';
 
 import { AuditList } from './components/AuditList';
 import { MemberTable } from './components/MemberTable';
@@ -9,7 +8,12 @@ export function App() {
   return (
     <Shell
       label="Admin"
-      links={<NavItem href={appUrl}>Members app</NavItem>}
+      showSiteNavigation={false}
+      links={
+        <NavItem href="/" aria-current="page">
+          Home
+        </NavItem>
+      }
       actions={
         // Ends the Cloudflare Access session.
         <ButtonLink href="/cdn-cgi/access/logout" variant="outline-light" size="sm">

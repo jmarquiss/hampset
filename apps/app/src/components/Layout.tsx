@@ -1,6 +1,15 @@
 import { club } from '@club/shared/club';
-import { Button, Card, Container, ErrorText, Loading, PageTitle, Shell } from '@club/shared/ui';
-import { Navigate, Outlet } from 'react-router';
+import {
+  Button,
+  Card,
+  Container,
+  ErrorText,
+  Loading,
+  PageTitle,
+  Shell,
+  NavItem,
+} from '@club/shared/ui';
+import { Navigate, NavLink, Outlet } from 'react-router';
 
 import { useMe } from '../hooks/useMe';
 import { authClient } from '../lib/auth';
@@ -38,6 +47,19 @@ export function Layout() {
   return (
     <Shell
       label="Members"
+      showSiteNavigation={false}
+      links={
+        me.status === 'active' && (
+          <>
+            <NavItem as={NavLink} to="/" end>
+              Home
+            </NavItem>
+            <NavItem as={NavLink} to="/coaches">
+              Coaches
+            </NavItem>
+          </>
+        )
+      }
       actions={
         <>
           <span className="mr-2 hidden text-sm text-accent lg:inline">{me.email}</span>

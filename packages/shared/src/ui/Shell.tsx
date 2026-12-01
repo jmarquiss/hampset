@@ -44,12 +44,14 @@ export function Shell({
   children,
   label,
   links,
+  showSiteNavigation = true,
   siteLink,
 }: {
   actions?: ReactNode;
   children: ReactNode;
   label?: string;
   links?: ReactNode;
+  showSiteNavigation?: boolean;
   siteLink?: SiteLinkComponent;
 }) {
   const Link = siteLink ?? 'a';
@@ -69,11 +71,12 @@ export function Shell({
         }
         links={
           <>
-            {headerPages.map((page) => (
-              <NavItem key={page.path} as={Link} href={href(page.path)}>
-                {page.label}
-              </NavItem>
-            ))}
+            {showSiteNavigation &&
+              headerPages.map((page) => (
+                <NavItem key={page.path} as={Link} href={href(page.path)}>
+                  {page.label}
+                </NavItem>
+              ))}
             {links}
           </>
         }

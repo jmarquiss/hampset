@@ -169,37 +169,38 @@ describe('coach profiles', () => {
     expect(
       (await app.request('/api/me/coach-profile', { headers: member.headers }, env)).status,
     ).toBe(403);
-
-    await db.update(schema.user).set({ roles: [] }).where(eq(schema.user.id, coach.id));
-    expect((await saveProfile(coach.headers)).status).toBe(403);
-    const hidden = await app.request('/api/coaches', { headers: member.headers }, env);
-    expect(await hidden.json()).not.toContainEqual(expect.objectContaining({ id: coach.id }));
   });
 
   it('lets a coach hide and restore their profile without losing their details', async () => {
     const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
     const member = await signedInUser({ approvedAt: new Date() });
-    expect((await saveProfile(coach.headers, { ...profile, isVisible: false })).status).toBe(200);
-    const hidden = await app.request('/api/coaches', { headers: member.headers }, env);
-    expect(await hidden.json()).not.toContainEqual(expect.objectContaining({ id: coach.id }));
-    const own = await app.request('/api/me/coach-profile', { headers: coach.headers }, env);
-    expect(await own.json()).toEqual({ ...profile, id: coach.id, isVisible: false });
-    expect((await saveProfile(coach.headers)).status).toBe(200);
-    const visible = await app.request('/api/coaches', { headers: member.headers }, env);
-    expect(await visible.json()).toContainEqual({ ...profile, id: coach.id });
+    for (const isVisible of [false, true]) {
+      const saved = { ...profile, isVisible };
+      expect((await saveProfile(coach.headers, saved)).status).toBe(200);
+      const own = await app.request('/api/me/coach-profile', { headers: coach.headers }, env);
+      expect(await own.json()).toEqual({ ...saved, id: coach.id });
+      const list = await app.request('/api/coaches', { headers: member.headers }, env);
+      const profiles = await list.json<{ id: string }[]>();
+      expect(profiles.some(({ id }) => id === coach.id)).toBe(isVisible);
+    }
   });
 
-  it('hides disabled coaches and cascades profile deletion', async () => {
+  it.each([
+    { change: { roles: [] }, reason: 'coach role removed' },
+    { change: { disabledAt: new Date() }, reason: 'account disabled' },
+  ])('hides the profile and blocks editing when $reason', async ({ change }) => {
     const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
     const member = await signedInUser({ approvedAt: new Date() });
     await saveProfile(coach.headers);
-    await db
-      .update(schema.user)
-      .set({ disabledAt: new Date() })
-      .where(eq(schema.user.id, coach.id));
+    await db.update(schema.user).set(change).where(eq(schema.user.id, coach.id));
     const list = await app.request('/api/coaches', { headers: member.headers }, env);
     expect(await list.json()).not.toContainEqual(expect.objectContaining({ id: coach.id }));
     expect((await saveProfile(coach.headers)).status).toBe(403);
+  });
+
+  it('deletes the profile when its member is deleted', async () => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    await saveProfile(coach.headers);
     await db.delete(schema.user).where(eq(schema.user.id, coach.id));
     expect(
       await db.query.coachProfile.findFirst({ where: eq(schema.coachProfile.userId, coach.id) }),

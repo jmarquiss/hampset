@@ -8,6 +8,7 @@ import type { AppEnv, Env } from './env';
 import { scheduled } from './crons';
 import { requireMember, requireSession } from './middlewares/auth.middleware';
 import { authRoutes } from './routes/auth';
+import { coachRoutes } from './routes/coaches';
 import { registerDevRoutes } from './routes/dev';
 import { meRoutes } from './routes/me';
 
@@ -32,6 +33,7 @@ app.route('/', meRoutes);
 
 // Everything below requires an active member, so new routes are protected by default.
 app.use(requireMember);
+app.route('/', coachRoutes);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => {

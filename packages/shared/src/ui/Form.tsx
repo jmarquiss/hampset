@@ -1,6 +1,47 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 
 import { cx } from './cx';
+
+const inputClass =
+  'mt-1 block w-full rounded border border-line bg-white p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-light disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger';
+
+/** A labelled, themed input accepting native input props and an optional explicit id. */
+export function Input({
+  className,
+  id,
+  label,
+  ...props
+}: { label: ReactNode } & ComponentProps<'input'>) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  return (
+    <div>
+      <label className="block" htmlFor={inputId}>
+        {label}
+      </label>
+      <input {...props} id={inputId} className={cx(inputClass, className)} />
+    </div>
+  );
+}
+
+/** A multiline input with the same styling and native props as the shared input. */
+export function Textarea({
+  className,
+  id,
+  label,
+  ...props
+}: { label: ReactNode } & ComponentProps<'textarea'>) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  return (
+    <div>
+      <label className="block" htmlFor={inputId}>
+        {label}
+      </label>
+      <textarea {...props} id={inputId} className={cx(inputClass, className)} />
+    </div>
+  );
+}
 
 /** Shared form spacing and a disabled state while a submission is in progress. */
 export function Form({

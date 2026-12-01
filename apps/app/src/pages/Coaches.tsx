@@ -8,7 +8,6 @@ import {
   Form,
   Input,
   Loading,
-  PageTitle,
   Textarea,
   Toggle,
 } from '@club/shared/ui';
@@ -163,9 +162,9 @@ export function EditCoachProfile() {
   if (!isCoach) return <Navigate to="/coaches" replace />;
   return (
     <>
-      <PageTitle>My coach profile</PageTitle>
-      <div className="mb-6">
-        <ButtonLink as={Link} to="/coaches" variant="secondary">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-3xl text-brand">My coach profile</h1>
+        <ButtonLink as={Link} to="/coaches" variant="secondary" className="ml-auto">
           View coaches
         </ButtonLink>
       </div>

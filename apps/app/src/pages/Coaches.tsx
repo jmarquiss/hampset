@@ -8,6 +8,7 @@ import {
   Form,
   Input,
   Loading,
+  PageHeader,
   Textarea,
   Toggle,
 } from '@club/shared/ui';
@@ -28,17 +29,17 @@ export function Coaches() {
   });
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-3xl text-brand">Coaches</h1>
-        {me.roles.includes('coach') && (
-          <ButtonLink as={Link} to="/coach-profile" className="ml-auto">
-            Edit my coach profile
-          </ButtonLink>
-        )}
-      </div>
-      <p className="mb-6 text-muted">
-        Browse the coaches at the club who are available to book for 1-to-1 coaching sessions.
-      </p>
+      <PageHeader
+        title="Coaches"
+        intro="Browse the coaches at the club who are available to book for 1-to-1 coaching sessions."
+        action={
+          me.roles.includes('coach') && (
+            <ButtonLink as={Link} to="/coach-profile">
+              Edit my coach profile
+            </ButtonLink>
+          )
+        }
+      />
       {isPending ? (
         <Loading />
       ) : error ? (
@@ -162,12 +163,14 @@ export function EditCoachProfile() {
   if (!isCoach) return <Navigate to="/coaches" replace />;
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-3xl text-brand">My coach profile</h1>
-        <ButtonLink as={Link} to="/coaches" variant="secondary" className="ml-auto">
-          View coaches
-        </ButtonLink>
-      </div>
+      <PageHeader
+        title="My coach profile"
+        action={
+          <ButtonLink as={Link} to="/coaches" variant="secondary">
+            View coaches
+          </ButtonLink>
+        }
+      />
       {isPending ? (
         <Loading />
       ) : error ? (

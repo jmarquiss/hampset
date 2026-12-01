@@ -5,7 +5,7 @@ import {
   Container,
   ErrorText,
   Loading,
-  PageTitle,
+  PageHeader,
   Shell,
   NavItem,
 } from '@club/shared/ui';
@@ -74,7 +74,7 @@ export function Layout() {
           <Outlet context={me} />
         ) : (
           <>
-            <PageTitle>{notices[me.status].title}</PageTitle>
+            <PageHeader title={notices[me.status].title} />
             <Card>
               <p className="wrap-anywhere">{notices[me.status].body}</p>
             </Card>

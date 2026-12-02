@@ -1,5 +1,6 @@
 export * from './Badge';
 export * from './Button';
+export * from './Calendar';
 export * from './CallToAction';
 export * from './Card';
 export * from './Container';
@@ -17,4 +18,5 @@ export * from './Shell';
 export * from './Tabs';
 export * from './TextLink';
 export * from './Toggle';
+export * from './TimePicker';
 export * from './Modal';

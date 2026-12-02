@@ -113,3 +113,16 @@ export const auditLog = sqliteTable('audit_log', {
     }[]
   >(),
 });
+export const coachAvailability = sqliteTable(
+  'coach_availability',
+  {
+    id: text('id').primaryKey(),
+    coachId: text('coach_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    startsAt: text('starts_at').notNull(),
+    endsAt: text('ends_at').notNull(),
+    createdAt,
+  },
+  (t) => [index('coach_availability_coach_start_idx').on(t.coachId, t.startsAt)],
+);

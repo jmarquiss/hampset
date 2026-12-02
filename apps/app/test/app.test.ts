@@ -132,6 +132,152 @@ describe('member access', () => {
 });
 
 describe('coach profiles', () => {
+  async function availabilityRequest(
+    headers: Headers,
+    body: unknown,
+    path = '/api/me/coach-availability',
+    method = 'POST',
+  ) {
+    const requestHeaders = new Headers(headers);
+    requestHeaders.set('Content-Type', 'application/json');
+    return app.request(path, { body: JSON.stringify(body), headers: requestHeaders, method }, env);
+  }
+
+  const futureSlot = () => {
+    const startsAt = Math.ceil((Date.now() + 7 * day) / 900000) * 900000;
+    return {
+      endsAt: new Date(startsAt + 3600000).toISOString(),
+      startsAt: new Date(startsAt).toISOString(),
+    };
+  };
+
+  it('publishes availability on the full profile and limits removal to its owner', async () => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const other = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const member = await signedInUser({ approvedAt: new Date() });
+    await saveProfile(coach.headers);
+    const input = futureSlot();
+    const created = await availabilityRequest(coach.headers, { ...input, coachId: other.id });
+    expect(created.status).toBe(201);
+    const slot = await created.json<{ coachId: string; id: string }>();
+    expect(slot.coachId).toBe(coach.id);
+    const detail = await app.request(`/api/coaches/${coach.id}`, { headers: member.headers }, env);
+    expect(await detail.json()).toEqual({
+      ...profile,
+      availability: [expect.objectContaining({ ...input, id: slot.id })],
+      id: coach.id,
+    });
+    expect((await availabilityRequest(member.headers, input)).status).toBe(403);
+    expect(
+      (await app.request('/api/me/coach-availability', { headers: member.headers }, env)).status,
+    ).toBe(403);
+    const path = `/api/me/coach-availability/${slot.id}`;
+    const otherHeaders = new Headers(other.headers);
+    otherHeaders.set('Origin', 'http://localhost');
+    const coachHeaders = new Headers(coach.headers);
+    coachHeaders.set('Origin', 'http://localhost');
+    expect((await app.request(path, { headers: otherHeaders, method: 'DELETE' }, env)).status).toBe(
+      404,
+    );
+    expect((await app.request(path, { headers: coachHeaders, method: 'DELETE' }, env)).status).toBe(
+      204,
+    );
+    const own = await app.request('/api/me/coach-availability', { headers: coach.headers }, env);
+    expect(await own.json()).toEqual([]);
+  });
+
+  it('rejects overlapping sessions but permits adjacent sessions and other coaches', async () => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const other = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const slot = futureSlot();
+    expect((await availabilityRequest(coach.headers, slot)).status).toBe(201);
+    expect((await availabilityRequest(coach.headers, slot)).status).toBe(409);
+    expect((await availabilityRequest(other.headers, slot)).status).toBe(201);
+    expect(
+      (
+        await availabilityRequest(coach.headers, {
+          endsAt: new Date(new Date(slot.endsAt).getTime() + 3600000).toISOString(),
+          startsAt: slot.endsAt,
+        })
+      ).status,
+    ).toBe(201);
+  });
+
+  it('rejects past, reversed, equal and malformed session times', async () => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const slot = futureSlot();
+    for (const invalid of [
+      { endsAt: slot.endsAt, startsAt: new Date(Date.now() - day).toISOString() },
+      { endsAt: slot.startsAt, startsAt: slot.endsAt },
+      { endsAt: slot.startsAt, startsAt: slot.startsAt },
+      { endsAt: slot.endsAt, startsAt: 'tomorrow' },
+    ])
+      expect((await availabilityRequest(coach.headers, invalid)).status).toBe(400);
+  });
+
+  it.each(Array.from({ length: 15 }, (_, index) => 30 + index * 15))(
+    'accepts a %i-minute session',
+    async (minutes) => {
+      const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+      const slot = futureSlot();
+      const res = await availabilityRequest(coach.headers, {
+        endsAt: new Date(new Date(slot.startsAt).getTime() + minutes * 60000).toISOString(),
+        startsAt: slot.startsAt,
+      });
+      expect(res.status).toBe(201);
+    },
+  );
+
+  it.each([0, -15, 15, 29, 31, 44, 239, 241, 255])(
+    'rejects a %i-minute session with a helpful message',
+    async (minutes) => {
+      const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+      const slot = futureSlot();
+      const res = await availabilityRequest(coach.headers, {
+        endsAt: new Date(new Date(slot.startsAt).getTime() + minutes * 60000).toISOString(),
+        startsAt: slot.startsAt,
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error: minutes <= 0 ? 'End time must be after start time.' : expect.any(String),
+      });
+      if (minutes === 0)
+        expect(
+          await db.query.coachAvailability.findFirst({
+            where: eq(schema.coachAvailability.coachId, coach.id),
+          }),
+        ).toBeUndefined();
+    },
+  );
+
+  it.each([60000, 1000, 1])('rejects times offset from a quarter-hour by %i ms', async (offset) => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const slot = futureSlot();
+    const res = await availabilityRequest(coach.headers, {
+      endsAt: new Date(new Date(slot.endsAt).getTime() + offset).toISOString(),
+      startsAt: new Date(new Date(slot.startsAt).getTime() + offset).toISOString(),
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: expect.stringContaining('15-minute increments') });
+  });
+
+  it('protects full profiles when hidden, disabled or no longer a coach', async () => {
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const member = await signedInUser({ approvedAt: new Date() });
+    const path = `/api/coaches/${coach.id}`;
+    await saveProfile(coach.headers, { ...profile, isVisible: false });
+    expect((await app.request(path, { headers: member.headers }, env)).status).toBe(404);
+    await saveProfile(coach.headers);
+    await db.update(schema.user).set({ roles: [] }).where(eq(schema.user.id, coach.id));
+    expect((await app.request(path, { headers: member.headers }, env)).status).toBe(404);
+    await db
+      .update(schema.user)
+      .set({ disabledAt: new Date(), roles: ['coach'] })
+      .where(eq(schema.user.id, coach.id));
+    expect((await app.request(path, { headers: member.headers }, env)).status).toBe(404);
+    expect((await app.request(path, {}, env)).status).toBe(401);
+  });
+
   const profile = {
     description: 'Batting and bowling coaching',
     isVisible: true,

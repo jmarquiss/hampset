@@ -20,6 +20,10 @@
   --color-ink: #1a1f29; /* body text */
   --color-muted: #5b6472; /* secondary text */
   --color-danger: #b42318;
+  --color-success: #14603c;
+  --color-success-light: #e7f4ee;
+  --color-warning: #8b5b00;
+  --color-warning-light: #fff3d6;
 
   --font-display: Georgia, 'Times New Roman', serif;
 }

@@ -2,7 +2,7 @@
   "name": "hampset",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.34.10",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "concurrently -n site,app,admin -c green,blue,magenta \"pnpm --filter site dev\" \"pnpm --filter app dev\" \"wait-on -t 60s tcp:localhost:5174 && pnpm --filter admin dev\"",
     "build": "pnpm -r build",

@@ -15,7 +15,12 @@ import { useId, useState } from 'react';
 
 import type { Availability } from '../../worker/schemas/coach.schema';
 
-const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const timeFormat = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone,
+});
 
 export function CoachAvailability({
   editable = false,
@@ -32,12 +37,7 @@ export function CoachAvailability({
   const [start, setStart] = useState('09:00');
   const [end, setEnd] = useState('10:00');
   const timeFeedbackId = useId();
-  const session = parseCoachingSession(
-    selected,
-    start,
-    end,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-  );
+  const session = parseCoachingSession(selected, start, end, timeZone);
   const timeError = session.error;
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: ['coach-availability'] });
@@ -62,7 +62,9 @@ export function CoachAvailability({
   );
   return (
     <Card title="Coaching availability">
-      <p className="mb-4 text-sm text-muted">Booking is not available yet.</p>
+      <p className="mb-4 text-sm text-muted">
+        Booking is not available yet. All times are shown in {timeZone}.
+      </p>
       {slots.length === 0 && (
         <p className="mb-4">No upcoming coaching availability has been added yet.</p>
       )}
@@ -98,15 +100,19 @@ export function CoachAvailability({
             <li className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="size-3 rounded-sm border border-success/40 bg-success-light"
-              />
+                className="flex size-3 items-center justify-center rounded-sm border border-success/40 bg-success-light text-success"
+              >
+                •
+              </span>
               Available
             </li>
             <li className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="size-3 rounded-sm border border-warning/40 bg-warning-light"
-              />
+                className="flex size-3 items-center justify-center rounded-sm border border-warning/40 bg-warning-light text-warning"
+              >
+                –
+              </span>
               Fully booked
             </li>
             <li className="flex items-center gap-2">
@@ -177,13 +183,19 @@ export function CoachAvailability({
                 label="Session date"
                 type="date"
                 required
+                max="9999-12-31"
                 min={calendarDateKey(new Date())}
                 value={selected}
                 onChange={(event) => {
+                  if (event.target.validity.rangeOverflow) {
+                    event.target.reportValidity();
+                    return;
+                  }
                   setSelected(event.target.value);
                   if (event.target.value) {
                     const date = new Date(`${event.target.value}T12:00`);
-                    setMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+                    date.setDate(1);
+                    setMonth(date);
                   }
                   save.reset();
                 }}

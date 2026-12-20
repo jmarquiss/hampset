@@ -24,6 +24,12 @@ const dayStatusClasses: Record<CalendarDayStatus, string> = {
   none: 'border-line bg-accent-light text-muted hover:bg-accent',
 };
 
+const dayStatusMarkers: Record<CalendarDayStatus, string> = {
+  available: '•',
+  full: '–',
+  none: '',
+};
+
 /** A local calendar date in YYYY-MM-DD format, without converting to UTC. */
 export function calendarDateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -113,7 +119,7 @@ export function Calendar({
                 )}
                 className={({ isOutsideMonth, isSelected }) =>
                   cx(
-                    'min-h-11 rounded-sm border px-1 py-2 text-center outline-offset-2 data-focus-visible:outline-2 data-focus-visible:outline-brand sm:px-2',
+                    'relative min-h-11 rounded-sm border px-1 py-2 text-center outline-offset-2 data-focus-visible:outline-2 data-focus-visible:outline-brand sm:px-2',
                     isOutsideMonth && 'invisible',
                     getDayStatus
                       ? dayStatusClasses[getDayStatus(date.toDate(getLocalTimeZone()))]
@@ -129,6 +135,14 @@ export function Calendar({
                 {({ formattedDate }) => (
                   <>
                     <span className="block">{formattedDate}</span>
+                    {getDayStatus && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 text-xs leading-none"
+                      >
+                        {dayStatusMarkers[getDayStatus(date.toDate(getLocalTimeZone()))]}
+                      </span>
+                    )}
                     {renderDay?.(date.toDate(getLocalTimeZone()))}
                     {getDayDescription && (
                       <span id={`${descriptionId}-${date.toString()}`} className="sr-only">

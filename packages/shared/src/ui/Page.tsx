@@ -16,7 +16,7 @@ export function PageHeader({
   return (
     <header className="mb-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-3xl text-brand">{title}</h1>
+        <h1 className="min-w-0 font-display text-3xl wrap-anywhere text-brand">{title}</h1>
         {action ? <div className="ml-auto">{action}</div> : null}
       </div>
       {intro ? <p className="mt-3 text-muted">{intro}</p> : null}

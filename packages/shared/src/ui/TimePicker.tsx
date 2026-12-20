@@ -41,10 +41,10 @@ export function TimePicker({
       isInvalid={invalid}
       isRequired
       aria-describedby={describedBy}
-      className="min-w-0"
+      className="group min-w-0"
     >
       <Label className="block">{label}</Label>
-      <Button className="mt-1 flex w-full items-center justify-between rounded-sm border border-line bg-white p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-light disabled:cursor-not-allowed disabled:opacity-50 data-invalid:border-danger">
+      <Button className="mt-1 flex w-full items-center justify-between rounded-sm border border-line bg-white p-2 text-left group-data-invalid:border-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-light disabled:cursor-not-allowed disabled:opacity-50">
         <SelectValue />
         <span aria-hidden="true">▾</span>
       </Button>

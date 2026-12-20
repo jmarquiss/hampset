@@ -4,8 +4,7 @@ import { expect, it } from 'vitest';
 
 import { crons, scheduled } from './index';
 
-// A job missing from wrangler.jsonc would never run, and a schedule without a job would fail.
-it('has a job for exactly the schedules in wrangler.jsonc', () => {
+it('has a job for each schedule in the Cloudflare config and vice versa', () => {
   expect(crons.map((c) => c.schedule).sort()).toEqual([...env.TEST_CRONS].sort());
 });
 

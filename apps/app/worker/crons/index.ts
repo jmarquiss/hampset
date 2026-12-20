@@ -3,7 +3,7 @@ import type { Env } from '../env';
 import { deleteExpiredSessions } from './deleteExpiredSessions';
 
 /**
- * Every scheduled job. Each schedule must also be listed under triggers.crons in wrangler.jsonc.
+ * Every scheduled job. Each schedule must also be listed in cloudflare.config.ts.
  */
 export const crons = [deleteExpiredSessions];
 

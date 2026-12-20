@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/check-build.mjs",
     "preview": "vite preview",
-    "deploy": "cf deploy",
+    "deploy": "cf deploy --prebuilt",
     "typecheck": "tsc -p . && tsc -p tsconfig.node.json && tsc -p worker",
     "test": "vitest run",
     "db:migrate:local": "cf d1 migrations apply cd35627b-89fe-42e6-b524-08d45bb66302 --local --persist-to ../../.wrangler/state --dir ../../packages/db/drizzle",
@@ -35,11 +35,9 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.0",
     "cf": "^1.2.0",
-    "jsonc-parser": "^3.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.0",
     "vite": "^8.3.8",
-    "vitest": "~5.1.0",
-    "wrangler": "^4.163.0"
+    "vitest": "~5.1.0"
   }
 }

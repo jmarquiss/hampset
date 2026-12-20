@@ -1,10 +1,5 @@
 import { bindings, defineConfig, triggers } from 'cf/config';
 
-/**
- * Secret-like files were detected but not read or migrated: .dev.vars, .dev.vars.example, dist\hampset_app\.dev.vars. Only `secrets.required` entries are migrated.
- * @see https://developers.cloudflare.com/workers/configuration/secrets/
- */
-
 export default defineConfig({
   worker: {
     assets: {

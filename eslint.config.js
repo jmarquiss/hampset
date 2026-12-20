@@ -157,10 +157,6 @@ export default defineConfig(
     files: ['**/*.{js,mjs,cjs}'],
   },
   {
-    extends: [tsConfigs.disableTypeChecked],
-    files: ['apps/*/cloudflare.config.ts'],
-  },
-  {
     extends: [jsxA11y.flatConfigs.recommended, react, reactHooks.configs.flat.recommended],
     files: ['apps/*/src/**/*.tsx', 'apps/site/app/**/*.tsx', 'packages/shared/src/**/*.tsx'],
     plugins: { 'validate-jsx-nesting': validateJsxNesting },

@@ -1,10 +1,5 @@
 import { bindings, defineConfig } from 'cf/config';
 
-/**
- * Secret-like files were detected but not read or migrated: .dev.vars.example. Only `secrets.required` entries are migrated.
- * @see https://developers.cloudflare.com/workers/configuration/secrets/
- */
-
 export default defineConfig({
   worker: {
     assets: {
@@ -12,6 +7,7 @@ export default defineConfig({
       runWorkerFirst: ['/api/*'],
     },
     compatibilityDate: '2026-11-01',
+    // The custom domain must be protected by a Cloudflare Access application.
     domains: ['admin.hampset.co.uk'],
     entrypoint: 'worker/index.ts',
     env: {

@@ -3,9 +3,15 @@ dist/
 build/
 .react-router/
 .wrangler/
+.cloudflare/
 .dev.vars
+.dev.vars.*
+!.dev.vars.example
 .env
-.env.local
+.env.*
+!.env.example
+!/.env.development
+!/.env.production
 *.log
 coverage/
 .eslintcache

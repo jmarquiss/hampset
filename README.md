@@ -47,7 +47,7 @@ Every approve, disable, enable and delete is recorded in the `audit_log` table w
 
 ## Local development
 
-Requires Node 26 and pnpm 12. The root `package.json` pins the exact pnpm version.
+Requires Node 26 (LTS) and pnpm 12.
 
 Use `pnpm typecheck` to check every workspace, or `pnpm exec tsc --version` to see the root
 TypeScript 7 compiler version. The root `typescript-compiler` alias provides `tsc`. The
@@ -56,7 +56,6 @@ TypeScript 7 compiler version. The root `typescript-compiler` alias provides `ts
 ```bash
 pnpm install
 cp apps/app/.dev.vars.example apps/app/.dev.vars       # then fill in the values below
-cp apps/admin/.dev.vars.example apps/admin/.dev.vars
 pnpm db:migrate:local
 pnpm dev
 ```
@@ -76,9 +75,7 @@ pnpm dev
 - `BETTER_AUTH_SECRET`: any long random string, for example from `openssl rand -base64 32`.
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: only needed to try real Google sign-in locally, because the dev server signs you in as a test account (see below). Create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials). The application type is "Web application", and the authorised redirect URI is `http://localhost:5174/api/auth/callback/google`. While the consent screen is in "Testing", add your own Google account as a test user.
 
-`apps/admin/.dev.vars`:
-
-- `ACCESS_AUD` stays empty. With it empty, the dev server skips the Cloudflare Access check and records admin actions as `dev@localhost`. Production builds always enforce the check, because the skip is removed at build time.
+The admin dev server skips the Cloudflare Access check and records admin actions as `dev@localhost`. Production builds always enforce the check.
 
 ### Trying the approval flow locally
 
@@ -149,7 +146,7 @@ To add a page:
 2. Run `pnpm db:generate` to write a migration to `packages/db/drizzle/`.
 3. Run `pnpm db:migrate:local`. CI applies migrations to production on deploy.
 
-Both Workers use the same D1 database. Migrations are applied from `apps/app`, whose `wrangler.jsonc` points `migrations_dir` at `packages/db/drizzle`.
+Both Workers use the same D1 database. The migration scripts in `apps/app/package.json` apply the SQL in `packages/db/drizzle` using the Cloudflare CLI.
 
 CI runs migrations before deploying the new code, so the old code briefly runs against the new schema. Add columns and tables first; drop or rename them only in a later deploy, once no code uses them.
 
@@ -160,7 +157,7 @@ CI runs migrations before deploying the new code, so the old code briefly runs a
 
 ### Adding scheduled jobs
 
-Members-app jobs live in `apps/app/worker/crons/`, one file per job with its test beside it. Each exports a `schedule` (a cron expression in UTC) and a `run` function. Add the job to the list in `crons/index.ts` and its schedule to `triggers.crons` in `apps/app/wrangler.jsonc`. The free plan allows five schedules across the whole account.
+Members-app jobs live in `apps/app/worker/crons/`, one file per job with its test beside it. Each exports a `schedule` (a cron expression in UTC) and a `run` function. Add the job to the list in `crons/index.ts` and its schedule to `worker.triggers` in `apps/app/cloudflare.config.ts`. The free plan allows five schedules across the whole account.
 
 ## Deploying
 
@@ -168,7 +165,7 @@ Pushing to `main` runs `.github/workflows/ci.yml`:
 
 1. Format check, lint, typecheck, tests and build.
 2. Stop if any placeholder values (`example.com`, the zero D1 id, the empty Access settings) are still in the config.
-3. Apply database migrations, then `wrangler deploy` the site, the members app and the admin app.
+3. Apply database migrations, then deploy all three apps with the Cloudflare CLI.
 
 To deploy by hand: `pnpm build && pnpm db:migrate:remote`, then `pnpm --filter <site|app|admin> run deploy`.
 

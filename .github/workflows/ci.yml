@@ -48,8 +48,8 @@ jobs:
       - name: Refuse to deploy with placeholder config
         run: |
           test -f .env.production
-          if grep -nE '("|//|\.)example\.com|00000000-0000|your-team\.|"ACCESS_AUD": ""' \
-            apps/*/wrangler.jsonc .env.production; then
+          if grep -nE "example\.com|00000000-0000|your-team\.|ACCESS_AUD: bindings\.text\(''\)" \
+            apps/{site,app,admin}/cloudflare.config.ts .env.production; then
             echo "Replace the placeholder values above before deploying." >&2
             exit 1
           fi

@@ -9,6 +9,7 @@ export function App() {
     <Shell
       label="Admin"
       showSiteNavigation={false}
+      collapseActions
       links={
         <NavItem href="/" aria-current="page">
           Home

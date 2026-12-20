@@ -35,7 +35,9 @@ export function Card({
           )}
         >
           <div className="min-w-0">
-            {title ? <Heading className="font-display text-xl text-brand">{title}</Heading> : null}
+            {title ? (
+              <Heading className="font-display text-xl wrap-anywhere text-brand">{title}</Heading>
+            ) : null}
             {subtitle ? <p className="mt-1 text-sm wrap-anywhere text-muted">{subtitle}</p> : null}
           </div>
           {action}

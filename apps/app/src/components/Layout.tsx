@@ -48,6 +48,7 @@ export function Layout() {
     <Shell
       label="Members"
       showSiteNavigation={false}
+      collapseActions
       links={
         me.status === 'active' && (
           <>
@@ -62,7 +63,9 @@ export function Layout() {
       }
       actions={
         <>
-          <span className="mr-2 hidden text-sm text-accent lg:inline">{me.email}</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-accent max-sm:px-3 max-sm:py-2 sm:mr-2 sm:max-lg:hidden">
+            {me.email}
+          </span>
           <Button variant="outline-light" size="sm" onClick={signOut}>
             Sign out
           </Button>

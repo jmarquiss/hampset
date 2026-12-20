@@ -86,7 +86,7 @@ The dev server signs you into the members app automatically as **Test Member** (
 3. Reload the members app and you'll land on the home page. **Disable** on the dashboard switches it to "Access removed", and **Enable** brings it back.
 4. To start over as a brand-new sign-up, disable then delete the account. The next visit to the members app creates it again.
 
-Signing out sends you to the login page, which signs you straight back in. Auto sign-in needs `APP_URL=http://localhost:5174` in `apps/app/.dev.vars`. The sign-in route lives in `apps/app/worker/dev.ts`. Production builds leave it out because it sits behind `import.meta.env.DEV`, and `pnpm build` fails if it ever shows up in the bundle (`apps/app/scripts/check-build.sh`).
+Signing out sends you to the login page, which signs you straight back in. `apps/app/cloudflare.config.ts` sets `APP_URL` to `http://localhost:5174` in development. The sign-in route lives in `apps/app/worker/dev.ts`. Production builds leave it out because it sits behind `import.meta.env.DEV`, and `pnpm build` fails if it ever shows up in the bundle (`apps/app/scripts/check-build.mjs`).
 
 ### Useful commands
 
@@ -161,11 +161,9 @@ Members-app jobs live in `apps/app/worker/crons/`, one file per job with its tes
 
 ## Deploying
 
-Pushing to `main` runs `.github/workflows/ci.yml`:
+Pull requests and pushes to `main` run formatting, lint, type checks, tests and builds through [CI](.github/workflows/ci.yml).
 
-1. Format check, lint, typecheck, tests and build.
-2. Stop if any placeholder values (`example.com`, the zero D1 id, the empty Access settings) are still in the config.
-3. Apply database migrations, then deploy all three apps with the Cloudflare CLI.
+To deploy, push a version tag such as `v1.2.3` pointing to a commit on `main`. The workflow runs the same checks on the tagged commit, rejects placeholder production configuration, applies remote database migrations, then deploys the site, members app and admin app in sequence.
 
 To deploy by hand: `pnpm build && pnpm db:migrate:remote`, then `pnpm --filter <site|app|admin> run deploy`.
 

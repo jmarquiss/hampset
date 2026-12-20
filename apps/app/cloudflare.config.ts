@@ -1,6 +1,6 @@
 import { bindings, defineConfig, triggers } from 'cf/config';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   worker: {
     assets: {
       notFoundHandling: 'single-page-application',
@@ -11,11 +11,16 @@ export default defineConfig({
     domains: ['app.hampset.co.uk'],
     entrypoint: 'worker/index.ts',
     env: {
-      APP_URL: bindings.text('https://app.hampset.co.uk'),
+      APP_URL: bindings.text(
+        mode === 'development' ? 'http://localhost:5174' : 'https://app.hampset.co.uk',
+      ),
+      BETTER_AUTH_SECRET: bindings.secret(),
       DB: bindings.d1({
         id: 'cd35627b-89fe-42e6-b524-08d45bb66302',
         name: 'hampset',
       }),
+      GOOGLE_CLIENT_ID: bindings.secret(),
+      GOOGLE_CLIENT_SECRET: bindings.secret(),
     },
     name: 'hampset-app',
     observability: {
@@ -29,4 +34,4 @@ export default defineConfig({
     ],
     workersDev: false,
   },
-});
+}));

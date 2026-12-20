@@ -34,7 +34,8 @@ function Responsive({ full, short }: { full: string; short: string }) {
 /**
  * The header, main content and footer shared by the site, members app and admin. The header
  * links to the public site's pages, followed by any extra `links` (`NavItem`s), and shows
- * `actions` on the right; `label` names the app beside the club name.
+ * `actions` on the right. With `collapseActions`, the actions join the links in the phone menu.
+ * `label` names the app beside the club name.
  *
  * Site pages link to absolute `siteUrl` addresses, so they work from every app. The site itself
  * passes `siteLink` to render them as in-app links with relative paths instead.
@@ -42,6 +43,7 @@ function Responsive({ full, short }: { full: string; short: string }) {
 export function Shell({
   actions,
   children,
+  collapseActions,
   label,
   links,
   showSiteNavigation = true,
@@ -49,6 +51,7 @@ export function Shell({
 }: {
   actions?: ReactNode;
   children: ReactNode;
+  collapseActions?: boolean;
   label?: string;
   links?: ReactNode;
   showSiteNavigation?: boolean;
@@ -81,6 +84,7 @@ export function Shell({
           </>
         }
         actions={actions}
+        collapseActions={collapseActions}
       />
       <main className="flex-1">{children}</main>
       <footer className="bg-brand text-sm text-accent">

@@ -19,16 +19,18 @@ const CloseMenuContext = createContext<() => void>(() => undefined);
 /**
  * The dark-blue bar at the top of every app: `brand` on the left, then `links` (`NavItem`s) and
  * `actions` on the right. On phones the links move into a menu opened by a button beside the
- * actions; picking a link or pressing Escape closes it.
+ * actions. Set `collapseActions` to move the actions into that menu as well.
  */
 export function Navbar({
   actions,
   brand,
+  collapseActions = false,
   links,
   sticky = false,
 }: {
   actions?: ReactNode;
   brand: ReactNode;
+  collapseActions?: boolean;
   links?: ReactNode;
   sticky?: boolean;
 }) {
@@ -45,7 +47,11 @@ export function Navbar({
       buttonRef.current?.focus();
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !navRef.current?.contains(event.target)) {
+      if (
+        event.target instanceof Node &&
+        !navRef.current?.contains(event.target) &&
+        !buttonRef.current?.contains(event.target)
+      ) {
         setOpen(false);
       }
     };
@@ -57,13 +63,26 @@ export function Navbar({
     };
   }, [open]);
 
+  const actionGroup = actions ? (
+    <div
+      className={cx(
+        'flex gap-2',
+        collapseActions
+          ? 'min-w-0 items-center max-sm:w-full max-sm:justify-between sm:ml-1 sm:shrink-0'
+          : 'shrink-0 items-center',
+      )}
+    >
+      {actions}
+    </div>
+  ) : null;
+
   return (
     <header
       className={cx('z-50 bg-brand text-white', sticky ? 'sticky top-0 shadow-md' : 'relative')}
     >
       <Container className="flex items-center gap-2 py-3">
         <div className="mr-auto min-w-0">{brand}</div>
-        {links ? (
+        {links || (collapseActions && actionGroup) ? (
           <>
             <button
               ref={buttonRef}
@@ -93,11 +112,12 @@ export function Navbar({
                 }}
               >
                 {links}
+                {collapseActions && actionGroup}
               </CloseMenuContext>
             </nav>
           </>
         ) : null}
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        {!collapseActions && actionGroup}
       </Container>
     </header>
   );

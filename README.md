@@ -47,7 +47,11 @@ Every approve, disable, enable and delete is recorded in the `audit_log` table w
 
 ## Local development
 
-Requires Node 26 (LTS) and pnpm 10.
+Requires Node 26 and pnpm 12. The root `package.json` pins the exact pnpm version.
+
+Use `pnpm typecheck` to check every workspace, or `pnpm exec tsc --version` to see the root
+TypeScript 7 compiler version. The root `typescript-compiler` alias provides `tsc`. The
+`typescript` alias provides the TypeScript 6 API that the ESLint parser still uses.
 
 ```bash
 pnpm install

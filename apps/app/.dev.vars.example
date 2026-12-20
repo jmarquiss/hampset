@@ -1,7 +1,5 @@
 # Copy to .dev.vars for local dev. Set production secrets on the hampset-app Worker
-# in the Cloudflare dashboard. The production APP_URL comes from cloudflare.config.ts.
-
-APP_URL=http://localhost:5174
+# in the Cloudflare dashboard. APP_URL comes from cloudflare.config.ts.
 
 # A long random string, e.g. `openssl rand -base64 32`.
 BETTER_AUTH_SECRET=

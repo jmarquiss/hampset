@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 
 import cloudflareConfig from './cloudflare.config.ts';
 
+const { worker } = cloudflareConfig({ isPreview: false, mode: 'test' });
+
 export default defineConfig(async () => ({
   plugins: [
     cloudflareTest({
@@ -13,7 +15,7 @@ export default defineConfig(async () => ({
           BETTER_AUTH_SECRET: 'test-secret-that-is-at-least-32-characters-long',
           GOOGLE_CLIENT_ID: 'test-client-id',
           GOOGLE_CLIENT_SECRET: 'test-client-secret',
-          TEST_CRONS: cloudflareConfig.worker.triggers.map(({ schedule }) => schedule),
+          TEST_CRONS: worker.triggers.map(({ schedule }) => schedule),
           TEST_MIGRATIONS: await readD1Migrations('../../packages/db/drizzle'),
         },
       },

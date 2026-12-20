@@ -86,7 +86,7 @@ The dev server signs you into the members app automatically as **Test Member** (
 3. Reload the members app and you'll land on the home page. **Disable** on the dashboard switches it to "Access removed", and **Enable** brings it back.
 4. To start over as a brand-new sign-up, disable then delete the account. The next visit to the members app creates it again.
 
-Signing out sends you to the login page, which signs you straight back in. Auto sign-in needs `APP_URL=http://localhost:5174` in `apps/app/.dev.vars`. The sign-in route lives in `apps/app/worker/dev.ts`. Production builds leave it out because it sits behind `import.meta.env.DEV`, and `pnpm build` fails if it ever shows up in the bundle (`apps/app/scripts/check-build.sh`).
+Signing out sends you to the login page, which signs you straight back in. `apps/app/cloudflare.config.ts` sets `APP_URL` to `http://localhost:5174` in development. The sign-in route lives in `apps/app/worker/dev.ts`. Production builds leave it out because it sits behind `import.meta.env.DEV`, and `pnpm build` fails if it ever shows up in the bundle (`apps/app/scripts/check-build.mjs`).
 
 ### Useful commands
 

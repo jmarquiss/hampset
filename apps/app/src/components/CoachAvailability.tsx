@@ -62,9 +62,7 @@ export function CoachAvailability({
   );
   return (
     <Card title="Coaching availability">
-      <p className="mb-4 text-sm text-muted">
-        Booking is not available yet. All times are shown in {timeZone}.
-      </p>
+      <p className="mb-4 text-sm text-muted">Booking is not available yet.</p>
       {slots.length === 0 && (
         <p className="mb-4">No upcoming coaching availability has been added yet.</p>
       )}

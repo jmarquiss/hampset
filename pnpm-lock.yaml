@@ -256,7 +256,7 @@ importers:
         version: link:../../packages/shared
       '@hono/zod-openapi':
         specifier: ^1.6.3
-        version: 1.6.3(hono@5.0.3)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: ^5.107.1
         version: 5.108.8(@types/react@19.3.0)(react@19.3.1)
@@ -335,7 +335,7 @@ importers:
         version: link:../../packages/shared
       '@hono/zod-openapi':
         specifier: ^1.6.3
-        version: 1.6.3(hono@5.0.3)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: ^5.107.1
         version: 5.108.8(@types/react@19.3.0)(react@19.3.1)
@@ -1357,8 +1357,8 @@ packages:
   '@hapi/topo@6.0.2':
     resolution: {integrity: sha512-KR3rD5inZbGMrHmgPxsJ9dbi6zEK+C3ZwUwTa+eMwWLz7oijWUTWD2pMSNNYJAU6Qq+65NkxXjqHr/7LM2Xkqg==}
 
-  '@hono/zod-openapi@1.6.3':
-    resolution: {integrity: sha512-VYR82Y60plu8g3pN60OUXMVKpmxh3R04Qs++3DY9vtwZ9/sA/BRY0PcRIR+Z37/3itWtM7pYwT9bKiH9JhqV6Q==}
+  '@hono/zod-openapi@1.6.4':
+    resolution: {integrity: sha512-lovYu5WjAAKLZA+wuTfEqQUpdLJK5TSlBQoQmNscoUd+Z0W1jf9cBBtS839oA/KXhLrUKQ/DN+70U5t20slzmw==}
     engines: {node: '>=16.0.0'}
     peerDependencies:
       hono: '>=4.10.0'
@@ -4990,7 +4990,7 @@ snapshots:
     dependencies:
       '@hapi/hoek': 11.0.7
 
-  '@hono/zod-openapi@1.6.3(hono@5.0.3)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.3)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
       '@hono/zod-validator': 0.9.1(hono@5.0.3)(zod@4.6.7)

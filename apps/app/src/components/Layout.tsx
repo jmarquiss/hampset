@@ -63,7 +63,7 @@ export function Layout() {
       }
       actions={
         <>
-          <span className="text-sm wrap-anywhere text-accent max-sm:px-3 max-sm:py-2 sm:mr-2 sm:max-lg:hidden">
+          <span className="min-w-0 flex-1 truncate text-sm text-accent max-sm:px-3 max-sm:py-2 sm:mr-2 sm:max-lg:hidden">
             {me.email}
           </span>
           <Button variant="outline-light" size="sm" onClick={signOut}>

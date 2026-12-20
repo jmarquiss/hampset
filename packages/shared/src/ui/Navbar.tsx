@@ -68,7 +68,7 @@ export function Navbar({
       className={cx(
         'flex gap-2',
         collapseActions
-          ? 'min-w-0 items-start max-sm:flex-col sm:ml-1 sm:shrink-0 sm:items-center'
+          ? 'min-w-0 items-center max-sm:w-full max-sm:justify-between sm:ml-1 sm:shrink-0'
           : 'shrink-0 items-center',
       )}
     >

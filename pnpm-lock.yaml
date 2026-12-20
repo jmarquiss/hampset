@@ -79,7 +79,7 @@ importers:
         version: link:../../packages/shared
       '@hono/zod-openapi':
         specifier: ^1.6.3
-        version: 1.6.4(hono@4.13.19)(zod@4.6.7)
+        version: 1.6.4(hono@4.13.27)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: ^5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
@@ -88,7 +88,7 @@ importers:
         version: 0.45.4(@cloudflare/workers-types@5.20261116.1)(kysely@0.29.9)
       hono:
         specifier: ^4.13.19
-        version: 4.13.19
+        version: 4.13.27
       jose:
         specifier: ^6.2.17
         version: 6.2.17
@@ -158,7 +158,7 @@ importers:
         version: link:../../packages/shared
       '@hono/zod-openapi':
         specifier: ^1.6.3
-        version: 1.6.4(hono@4.13.19)(zod@4.6.7)
+        version: 1.6.4(hono@4.13.27)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: ^5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
@@ -170,7 +170,7 @@ importers:
         version: 0.45.4(@cloudflare/workers-types@5.20261116.1)(kysely@0.29.9)
       hono:
         specifier: ^4.13.19
-        version: 4.13.19
+        version: 4.13.27
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2850,8 +2850,8 @@ packages:
   hermes-parser@0.25.1:
     resolution: {integrity: sha512-6pEjquH3rqaI6cYAXYPcz9MS4rY6R4ngRgrgfDshRptUZIc3lw0MCIJIGDj9++mfySOuPTHB4nrSW99BCvOPIA==}
 
-  hono@4.13.19:
-    resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
+  hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -4621,17 +4621,17 @@ snapshots:
     dependencies:
       '@hapi/hoek': 11.0.7
 
-  '@hono/zod-openapi@1.6.4(hono@4.13.19)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@4.13.27)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.3.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.19)(zod@4.6.7)
-      hono: 4.13.19
+      '@hono/zod-validator': 0.9.1(hono@4.13.27)(zod@4.6.7)
+      hono: 4.13.27
       openapi3-ts: 4.6.3
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.19)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@4.13.27)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.19
+      hono: 4.13.27
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':
@@ -6261,7 +6261,7 @@ snapshots:
     dependencies:
       hermes-estree: 0.25.1
 
-  hono@4.13.19: {}
+  hono@4.13.27: {}
 
   hookified@1.15.1: {}
 

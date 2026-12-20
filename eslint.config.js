@@ -44,6 +44,7 @@ export default defineConfig(
       '**/coverage/**',
       '**/.react-router/**',
       '**/.wrangler/**',
+      '**/.cloudflare/**',
       'packages/db/drizzle/**',
     ],
   },
@@ -154,6 +155,10 @@ export default defineConfig(
   {
     extends: [tsConfigs.disableTypeChecked],
     files: ['**/*.{js,mjs,cjs}'],
+  },
+  {
+    extends: [tsConfigs.disableTypeChecked],
+    files: ['apps/*/cloudflare.config.ts'],
   },
   {
     extends: [jsxA11y.flatConfigs.recommended, react, reactHooks.configs.flat.recommended],

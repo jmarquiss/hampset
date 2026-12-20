@@ -6,11 +6,11 @@
     "dev": "vite",
     "build": "vite build && node scripts/check-build.mjs",
     "preview": "vite preview",
-    "deploy": "wrangler deploy",
+    "deploy": "cf deploy",
     "typecheck": "tsc -p . && tsc -p tsconfig.node.json && tsc -p worker",
     "test": "vitest run",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local --persist-to ../../.wrangler/state",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+    "db:migrate:local": "cf d1 migrations apply cd35627b-89fe-42e6-b524-08d45bb66302 --local --persist-to ../../.wrangler/state --dir ../../packages/db/drizzle",
+    "db:migrate:remote": "cf d1 migrations apply cd35627b-89fe-42e6-b524-08d45bb66302 --dir ../../packages/db/drizzle"
   },
   "dependencies": {
     "@club/db": "workspace:*",
@@ -26,7 +26,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.0",
+    "@cloudflare/vite-plugin": "^2.2.0",
     "@cloudflare/vitest-plugin": "^1.8.3",
     "@cloudflare/workers-types": "^5.20261116.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -34,6 +34,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "cf": "^1.2.0",
     "jsonc-parser": "^3.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.0",

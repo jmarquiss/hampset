@@ -3,5 +3,6 @@ dist/
 build/
 .react-router/
 .wrangler/
+.cloudflare/
 packages/db/drizzle/
 coverage/

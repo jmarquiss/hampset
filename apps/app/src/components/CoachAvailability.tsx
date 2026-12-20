@@ -43,10 +43,7 @@ export function CoachAvailability({
   const today = calendarDateKey(new Date());
   const validDate = dateInput === selected && dateInput >= today && dateInput <= lastSessionDate;
   const session = parseCoachingSession(validDate ? selected : '', start, end, timeZone);
-  const timeError =
-    dateInput && !validDate
-      ? 'Choose today or a future date with a four-digit year.'
-      : session.error;
+  const timeError = dateInput && !validDate ? 'Choose today or a future date.' : session.error;
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: ['coach-availability'] });
     await client.invalidateQueries({ queryKey: ['coach'] });

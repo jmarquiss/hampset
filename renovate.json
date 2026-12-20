@@ -28,7 +28,7 @@
     {
       "description": "Keep the Workers toolchain in one PR",
       "groupName": "cloudflare",
-      "matchPackageNames": ["wrangler", "@cloudflare/**"]
+      "matchPackageNames": ["cf", "miniflare", "@cloudflare/**"]
     },
     {
       "description": "drizzle-kit must stay in step with drizzle-orm",

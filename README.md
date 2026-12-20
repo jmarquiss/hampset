@@ -161,7 +161,7 @@ Pushing to `main` runs `.github/workflows/ci.yml`:
 
 1. Format check, lint, typecheck, tests and build.
 2. Stop if any placeholder values (`example.com`, the zero D1 id, the empty Access settings) are still in the config.
-3. Apply database migrations, then deploy the public site with Wrangler and the members app and admin app with the Cloudflare CLI.
+3. Apply database migrations, then deploy all three apps with the Cloudflare CLI.
 
 To deploy by hand: `pnpm build && pnpm db:migrate:remote`, then `pnpm --filter <site|app|admin> run deploy`.
 

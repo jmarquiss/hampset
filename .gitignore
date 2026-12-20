@@ -3,6 +3,7 @@ dist/
 build/
 .react-router/
 .wrangler/
+.cloudflare/
 .dev.vars
 .env
 .env.local

@@ -7,7 +7,7 @@
 #   Styles, assets and scripts: kebab-case
 #
 # Files whose names a tool decides keep them: main.tsx (Vite entry), root.tsx and route modules
-# (React Router, which names routes after their URL), index.ts, *.config.ts and wrangler.jsonc.
+# (React Router, which names routes after their URL), index.ts and *.config.ts.
 
 ls:
   packages/*/src:

@@ -116,7 +116,7 @@ export default defineConfig(
       'import-x/no-cycle': ['error', { ignoreExternal: true }],
       'import-x/no-self-import': 'error',
       'import-x/no-useless-path-segments': 'error',
-      // Vite and Wrangler resolve these; TypeScript already checks every import resolves.
+      // Vite resolves these; TypeScript already checks every import resolves.
       'import-x/no-unresolved': 'off',
 
       'perfectionist/sort-imports': ['error', { type: 'natural' }],

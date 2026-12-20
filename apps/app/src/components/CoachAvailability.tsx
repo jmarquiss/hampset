@@ -21,6 +21,7 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   timeZone,
 });
+const lastSessionDate = '9999-12-31';
 
 export function CoachAvailability({
   editable = false,
@@ -34,11 +35,18 @@ export function CoachAvailability({
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
   const [selected, setSelected] = useState(() => calendarDateKey(new Date()));
+  // Native date inputs can emit an out-of-range year before all the digits are entered.
+  const [dateInput, setDateInput] = useState(selected);
   const [start, setStart] = useState('09:00');
   const [end, setEnd] = useState('10:00');
   const timeFeedbackId = useId();
-  const session = parseCoachingSession(selected, start, end, timeZone);
-  const timeError = session.error;
+  const today = calendarDateKey(new Date());
+  const validDate = dateInput === selected && dateInput >= today && dateInput <= lastSessionDate;
+  const session = parseCoachingSession(validDate ? selected : '', start, end, timeZone);
+  const timeError =
+    dateInput && !validDate
+      ? 'Choose today or a future date with a four-digit year.'
+      : session.error;
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: ['coach-availability'] });
     await client.invalidateQueries({ queryKey: ['coach'] });
@@ -74,6 +82,7 @@ export function CoachAvailability({
             selectedDate={selected}
             onSelectDate={(date) => {
               setSelected(date);
+              setDateInput(date);
               save.reset();
             }}
             getDayDescription={(date) =>
@@ -181,21 +190,21 @@ export function CoachAvailability({
                 label="Session date"
                 type="date"
                 required
-                max="9999-12-31"
-                min={calendarDateKey(new Date())}
-                value={selected}
+                max={lastSessionDate}
+                min={today}
+                value={dateInput}
                 onChange={(event) => {
-                  if (event.target.validity.rangeOverflow) {
-                    event.target.reportValidity();
+                  const { validity, value } = event.currentTarget;
+                  setDateInput(value);
+                  save.reset();
+                  if (validity.rangeOverflow || validity.rangeUnderflow || validity.badInput)
                     return;
-                  }
-                  setSelected(event.target.value);
-                  if (event.target.value) {
-                    const date = new Date(`${event.target.value}T12:00`);
+                  setSelected(value);
+                  if (value) {
+                    const date = new Date(`${value}T12:00`);
                     date.setDate(1);
                     setMonth(date);
                   }
-                  save.reset();
                 }}
               />
               <div className="grid grid-cols-2 gap-3">

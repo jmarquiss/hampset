@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-
+import { useCallback, type ReactNode } from 'react';
 import {
   Button,
   Label,
@@ -31,6 +30,23 @@ export function TimePicker({
   onChange: (value: string) => void;
   value: string;
 }) {
+  const scrollToSelection = useCallback((list: HTMLDivElement | null) => {
+    if (!list) return;
+
+    const frame = requestAnimationFrame(() => {
+      const selected = list.querySelector('[role="option"][aria-selected="true"]');
+      if (!selected) return;
+
+      const option = selected.getBoundingClientRect();
+      const viewport = list.getBoundingClientRect();
+      list.scrollTop += option.top - viewport.top - (list.clientHeight - option.height) / 2;
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <Select
       value={value}
@@ -49,7 +65,7 @@ export function TimePicker({
         <span aria-hidden="true">▾</span>
       </Button>
       <Popover className="w-(--trigger-width) rounded-sm border border-line bg-white shadow-lg">
-        <ListBox className="max-h-64 overflow-auto p-1 outline-none">
+        <ListBox ref={scrollToSelection} className="max-h-64 overflow-auto p-1 outline-none">
           {times.map((time) => (
             <ListBoxItem
               key={time}

@@ -161,11 +161,9 @@ Members-app jobs live in `apps/app/worker/crons/`, one file per job with its tes
 
 ## Deploying
 
-Pushing to `main` runs `.github/workflows/ci.yml`:
+Pull requests and pushes to `main` run formatting, lint, type checks, tests and builds through [CI](.github/workflows/ci.yml).
 
-1. Format check, lint, typecheck, tests and build.
-2. Stop if any placeholder values (`example.com`, the zero D1 id, the empty Access settings) are still in the config.
-3. Apply database migrations, then deploy all three apps with the Cloudflare CLI.
+To deploy, push a version tag such as `v1.2.3` pointing to a commit on `main`. The workflow runs the same checks on the tagged commit, rejects placeholder production configuration, applies remote database migrations, then deploys the site, members app and admin app in sequence.
 
 To deploy by hand: `pnpm build && pnpm db:migrate:remote`, then `pnpm --filter <site|app|admin> run deploy`.
 

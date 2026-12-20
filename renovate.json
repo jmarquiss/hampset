@@ -26,6 +26,11 @@
       "matchCurrentVersion": "!/^v?0\\./"
     },
     {
+      "description": "Keep the root TypeScript compiler alias and workspace compilers in step",
+      "groupName": "typescript",
+      "matchPackageNames": ["typescript"]
+    },
+    {
       "description": "Keep the Workers toolchain in one PR",
       "groupName": "cloudflare",
       "matchPackageNames": ["cf", "miniflare", "@cloudflare/**"]

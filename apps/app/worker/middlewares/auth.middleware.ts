@@ -1,13 +1,13 @@
 import { getDb, memberStatus, schema } from '@club/db';
 import { eq } from 'drizzle-orm';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 import type { AppEnv } from '../env';
 
 import { createAuth } from '../auth';
 
 /** Loads the signed-in member into context and forwards refreshed session cookies. */
-export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
+export const requireSession = defineMiddleware<AppEnv>(async (c, next) => {
   const { headers, response: session } = await createAuth(c.env).api.getSession({
     headers: c.req.raw.headers,
     returnHeaders: true,
@@ -31,7 +31,7 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
 });
 
 /** Responds 403 unless the signed-in user is active. */
-export const requireMember = createMiddleware<AppEnv>(async (c, next) => {
+export const requireMember = defineMiddleware<AppEnv>(async (c, next) => {
   if (c.var.user.status !== 'active') return c.json({ error: 'Not an active member' }, 403);
   return next();
 });

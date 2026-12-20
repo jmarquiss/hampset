@@ -1,4 +1,4 @@
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 import type { AdminEnv } from '../env';
@@ -22,7 +22,7 @@ function keysFor(teamOrigin: string) {
  * Wrangler's configured ACCESS_AUD would otherwise require a real token for local requests. Vite
  * replaces import.meta.env.DEV in production builds, so deployed builds always enforce it.
  */
-export const requireAccess = createMiddleware<AdminEnv>(async (c, next) => {
+export const requireAccess = defineMiddleware<AdminEnv>(async (c, next) => {
   const { ACCESS_AUD: audience, ACCESS_TEAM_DOMAIN: team } = c.env;
   if (import.meta.env.DEV) {
     c.set('adminEmail', 'dev@localhost');

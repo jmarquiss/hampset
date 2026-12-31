@@ -55,14 +55,15 @@ export function bookingRequestEmail(
   return createEmail({
     content: (
       <>
-        <Heading as="h1">{session}</Heading>
-        <Text>Requested by {memberName}</Text>
-        <Text>Awaiting coach approval</Text>
+        <Heading as="h1">Coaching session request</Heading>
+        <Text>
+          {memberName} requested a coaching session for {session}. Awaiting coach approval.
+        </Text>
         {actionButton('Review request', actionUrl)}
       </>
     ),
     logoUrl,
-    preview: `${session} · Requested by ${memberName}`,
+    preview: `${memberName} requested a coaching session for ${session}.`,
     subject: `New session request from ${memberName}`,
   });
 }
@@ -77,18 +78,19 @@ export function bookingDecisionEmail(
 ): Promise<EmailContent> {
   const accepted = status === 'confirmed';
   const session = formatSession(startsAt, endsAt);
-  const statusLabel = accepted ? 'Confirmed' : 'Declined';
+  const statusLabel = accepted ? 'approved' : 'rejected';
   return createEmail({
     content: (
       <>
-        <Heading as="h1">{session}</Heading>
-        <Text>Coach: {coachName}</Text>
-        <Text>{statusLabel}</Text>
+        <Heading as="h1">Coaching session {statusLabel}</Heading>
+        <Text>
+          {coachName} {statusLabel} your coaching session request for {session}.
+        </Text>
         {actionButton(accepted ? 'View your sessions' : 'Find another session', actionUrl)}
       </>
     ),
     logoUrl,
-    preview: `${session} · Coach: ${coachName} · ${statusLabel}`,
+    preview: `${coachName} ${statusLabel} your request for ${session}.`,
     subject: `Your session request was ${accepted ? 'accepted' : 'declined'}`,
   });
 }

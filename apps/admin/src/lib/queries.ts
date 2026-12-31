@@ -2,10 +2,13 @@ import { api } from '@club/shared/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { AuditEntry } from '../../worker/schemas/audit.schema';
-import type { Member } from '../../worker/schemas/member.schema';
+import type {
+  Member,
+  MemberAction as MemberStatusAction,
+} from '../../worker/schemas/member.schema';
 
 export type { Member };
-type MemberAction = Exclude<AuditEntry['action'], 'update-roles'>;
+type MemberAction = 'delete' | MemberStatusAction;
 export type { AuditEntry, MemberAction };
 
 /** Formats an ISO timestamp as a full UK date and time. */
@@ -35,11 +38,15 @@ export function useMemberAction() {
   });
 }
 
-export function useMemberRoles() {
+/** Persists member roles and the approval reminder email preference together. */
+export function useMemberSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, roles }: { id: string; roles: Member['roles'] }) =>
-      api(`/members/${id}/roles`, { body: { roles }, method: 'PUT' }),
+    mutationFn: ({
+      id,
+      ...settings
+    }: { id: string } & Partial<Pick<Member, 'adminEmails' | 'roles'>>) =>
+      api(`/members/${id}`, { body: settings, method: 'PATCH' }),
     onSettled: () =>
       Promise.all(
         ['members', 'audit'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),

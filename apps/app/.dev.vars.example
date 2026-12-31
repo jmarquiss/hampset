@@ -8,3 +8,6 @@ BETTER_AUTH_SECRET=
 # Authorised redirect URI for local dev: http://localhost:5174/api/auth/callback/google
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+
+# Approval reminder delivery (optional for local development).
+RESEND_API_KEY=

@@ -15,6 +15,7 @@ export default defineConfig(async () => ({
           BETTER_AUTH_SECRET: 'test-secret-that-is-at-least-32-characters-long',
           GOOGLE_CLIENT_ID: 'test-client-id',
           GOOGLE_CLIENT_SECRET: 'test-client-secret',
+          RESEND_API_KEY: 'test-resend-key',
           TEST_CRONS: worker.triggers.map(({ schedule }) => schedule),
           TEST_MIGRATIONS: await readD1Migrations('../../packages/db/drizzle'),
         },

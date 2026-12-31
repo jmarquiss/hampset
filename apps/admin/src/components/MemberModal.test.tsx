@@ -9,9 +9,10 @@ const mutate = vi.fn();
 const state = { error: null as Error | null, isPending: false, mutate };
 vi.mock('../lib/queries', () => ({
   formatDate: () => '28 Nov 2026',
-  useMemberRoles: () => state,
+  useMemberSettings: () => state,
 }));
 const member = {
+  adminEmails: false,
   createdAt: '2026-11-28T12:00:00Z',
   email: 'member@example.com',
   id: 'member-123',
@@ -67,13 +68,35 @@ describe('Member role modal', () => {
   it('discards changes on Cancel and starts with persisted roles when reopened', () => {
     const onClose = vi.fn();
     const view = render(<MemberModal member={{ ...member, roles: ['coach'] }} onClose={onClose} />);
-    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('switch', { name: 'Coach' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledOnce();
     expect(mutate).not.toHaveBeenCalled();
     view.unmount();
     render(<MemberModal member={{ ...member, roles: ['coach'] }} onClose={onClose} />);
-    expect(screen.getByRole<HTMLInputElement>('switch').checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Coach' }).checked).toBe(true);
+  });
+
+  it('saves the approval reminder preference and discards it on Cancel', () => {
+    const onClose = vi.fn();
+    const view = render(<MemberModal member={member} onClose={onClose} />);
+    const reminderToggle = screen.getByRole<HTMLInputElement>('switch', {
+      name: 'Receive admin emails',
+    });
+    expect(reminderToggle.checked).toBe(false);
+    fireEvent.click(reminderToggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(mutate).toHaveBeenCalledWith(
+      { adminEmails: true, id: member.id },
+      { onSuccess: onClose },
+    );
+
+    view.unmount();
+    render(<MemberModal member={member} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Receive admin emails' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(mutate).toHaveBeenCalledOnce();
   });
 
   it.each([

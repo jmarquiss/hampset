@@ -18,10 +18,19 @@ const actionLabels = {
   disable: 'Disabled',
   enable: 'Re-enabled',
   'update-roles': 'Updated roles',
+  'update-settings': 'Updated member settings',
 } satisfies Record<AuditEntry['action'], string>;
 
-const displayValue = (value: string | string[]) =>
-  Array.isArray(value) ? value.join(', ') || 'No roles' : value;
+const fieldLabels = {
+  adminEmails: 'Receive admin emails',
+  roles: 'Roles',
+  status: 'Status',
+} as const;
+
+export function formatAuditValue(value: boolean | string | string[]): string {
+  if (typeof value === 'boolean') return value ? 'On' : 'Off';
+  return Array.isArray(value) ? value.join(', ') || 'No roles' : value;
+}
 
 function AuditDetails({ entry, onClose }: { entry: AuditEntry; onClose: () => void }) {
   const details = [
@@ -46,9 +55,9 @@ function AuditDetails({ entry, onClose }: { entry: AuditEntry; onClose: () => vo
       {entry.changes?.length ? (
         <DataTable
           columns={[
-            { cell: (change) => (change.field === 'roles' ? 'Roles' : 'Status'), header: 'Field' },
-            { cell: (change) => displayValue(change.before), header: 'Before' },
-            { cell: (change) => displayValue(change.after), header: 'After' },
+            { cell: (change) => fieldLabels[change.field], header: 'Field' },
+            { cell: (change) => formatAuditValue(change.before), header: 'Before' },
+            { cell: (change) => formatAuditValue(change.after), header: 'After' },
           ]}
           rows={entry.changes}
           rowKey={(change) => change.field}

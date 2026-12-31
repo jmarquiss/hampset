@@ -11,15 +11,7 @@ export function ManageAvailability() {
     queryFn: () => api<Availability[]>('/me/coach-availability'),
     queryKey: ['coach-availability'],
   });
-  return (
-    <div className="mt-6">
-      {isPending ? (
-        <Loading />
-      ) : error ? (
-        <ErrorText error={error} />
-      ) : (
-        <CoachAvailability slots={data} editable />
-      )}
-    </div>
-  );
+  if (isPending) return <Loading />;
+  if (error) return <ErrorText error={error} />;
+  return <CoachAvailability slots={data} editable />;
 }

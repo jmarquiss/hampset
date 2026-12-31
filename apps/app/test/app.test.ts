@@ -412,4 +412,173 @@ describe('dev sign-in', () => {
     const res = await signIn({ ...env, APP_URL: 'https://app.example.com' });
     expect(res.status).toBe(404);
   });
+
+  it('serializes competing booking requests, hides participants publicly, and reopens rejected slots', async () => {
+    const saveCoachProfile = (headers: Headers) =>
+      app.request(
+        '/api/me/coach-profile',
+        {
+          body: JSON.stringify({
+            description: 'Batting and bowling coaching',
+            isVisible: true,
+            name: 'Club Coach',
+            pricePerHourPence: 2550,
+          }),
+          headers: new Headers([...headers, ['Content-Type', 'application/json']]),
+          method: 'PUT',
+        },
+        env,
+      );
+    const startsAt = Math.ceil((Date.now() + 7 * day) / 900000) * 900000;
+    const coach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const member = await signedInUser({ approvedAt: new Date() });
+    const otherMember = await signedInUser({ approvedAt: new Date() });
+    const outsider = await signedInUser({ approvedAt: new Date() });
+    const otherCoach = await signedInUser({ approvedAt: new Date(), roles: ['coach'] });
+    const bookingRequest = (headers: Headers) => {
+      const requestHeaders = new Headers(headers);
+      requestHeaders.set('Origin', 'http://localhost');
+      requestHeaders.set('Content-Type', 'application/json');
+      return app.request(path, { body: '{}', headers: requestHeaders, method: 'POST' }, env);
+    };
+    await saveCoachProfile(coach.headers);
+    const slotHeaders = new Headers(coach.headers);
+    slotHeaders.set('Content-Type', 'application/json');
+    const slotResponse = await app.request(
+      '/api/me/coach-availability',
+      {
+        body: JSON.stringify({
+          endsAt: new Date(startsAt + 3600000).toISOString(),
+          startsAt: new Date(startsAt).toISOString(),
+        }),
+        headers: slotHeaders,
+        method: 'POST',
+      },
+      env,
+    );
+    const slot = await slotResponse.json<{ id: string }>();
+    const path = `/api/coaches/${coach.id}/availability/${slot.id}/booking`;
+    const [first, competing] = await Promise.all([
+      bookingRequest(member.headers),
+      bookingRequest(otherMember.headers),
+    ]);
+    expect([first.status, competing.status].sort()).toEqual([201, 409]);
+    const booking =
+      first.status === 201
+        ? await first.json<{ id: string; status: string }>()
+        : await competing.json<{ id: string; status: string }>();
+    expect(booking.status).toBe('pending');
+
+    const detail = await app.request(
+      `/api/coaches/${coach.id}`,
+      { headers: outsider.headers },
+      env,
+    );
+    const detailJson = await detail.json<{
+      availability: { id: string; isBooked: boolean; memberId?: string }[];
+    }>();
+    expect(detailJson.availability).toEqual([
+      expect.objectContaining({ id: slot.id, isBooked: true }),
+    ]);
+    expect(detailJson.availability[0]).not.toHaveProperty('memberId');
+    const incoming = await app.request(
+      '/api/me/coach-bookings',
+      { headers: outsider.headers },
+      env,
+    );
+    expect(incoming.status).toBe(403);
+    const ownIncoming = await app.request(
+      '/api/me/coach-bookings',
+      { headers: coach.headers },
+      env,
+    );
+    expect(await ownIncoming.json()).toEqual([
+      expect.objectContaining({ id: booking.id, memberName: 'Test Member', status: 'pending' }),
+    ]);
+    const protectedDeleteHeaders = new Headers(coach.headers);
+    protectedDeleteHeaders.set('Origin', 'http://localhost');
+    expect(
+      (
+        await app.request(
+          `/api/me/coach-availability/${slot.id}`,
+          { headers: protectedDeleteHeaders, method: 'DELETE' },
+          env,
+        )
+      ).status,
+    ).toBe(409);
+
+    const unauthorizedHeaders = new Headers(outsider.headers);
+    unauthorizedHeaders.set('Content-Type', 'application/json');
+    unauthorizedHeaders.set('Origin', 'http://localhost');
+    expect(
+      (
+        await app.request(
+          `/api/me/coach-bookings/${booking.id}`,
+          {
+            body: JSON.stringify({ status: 'confirmed' }),
+            headers: unauthorizedHeaders,
+            method: 'PATCH',
+          },
+          env,
+        )
+      ).status,
+    ).toBe(403);
+    const otherCoachHeaders = new Headers(otherCoach.headers);
+    otherCoachHeaders.set('Content-Type', 'application/json');
+    otherCoachHeaders.set('Origin', 'http://localhost');
+    expect(
+      (
+        await app.request(
+          `/api/me/coach-bookings/${booking.id}`,
+          {
+            body: JSON.stringify({ status: 'confirmed' }),
+            headers: otherCoachHeaders,
+            method: 'PATCH',
+          },
+          env,
+        )
+      ).status,
+    ).toBe(404);
+    const decisionHeaders = new Headers(coach.headers);
+    decisionHeaders.set('Content-Type', 'application/json');
+    decisionHeaders.set('Origin', 'http://localhost');
+    const rejected = await app.request(
+      `/api/me/coach-bookings/${booking.id}`,
+      { body: JSON.stringify({ status: 'rejected' }), headers: decisionHeaders, method: 'PATCH' },
+      env,
+    );
+    expect(rejected.status).toBe(200);
+    expect((await rejected.json<{ status: string }>()).status).toBe('rejected');
+    const reopened = await bookingRequest(member.headers);
+    expect(reopened.status).toBe(201);
+    const reopenedBooking = await reopened.json<{ id: string; status: string }>();
+    expect(reopenedBooking.status).toBe('pending');
+    const confirmed = await app.request(
+      `/api/me/coach-bookings/${reopenedBooking.id}`,
+      {
+        body: JSON.stringify({ status: 'confirmed' }),
+        headers: decisionHeaders,
+        method: 'PATCH',
+      },
+      env,
+    );
+    expect((await confirmed.json<{ status: string }>()).status).toBe('confirmed');
+    expect((await bookingRequest(outsider.headers)).status).toBe(409);
+    const bookedDetail = await app.request(
+      `/api/coaches/${coach.id}`,
+      { headers: outsider.headers },
+      env,
+    );
+    const bookedJson = await bookedDetail.json<{
+      availability: { id: string; isBooked: boolean; memberId?: string }[];
+    }>();
+    expect(bookedJson.availability[0]).toEqual({
+      coachId: coach.id,
+      endsAt: new Date(startsAt + 3600000).toISOString(),
+      id: slot.id,
+      isBooked: true,
+      startsAt: new Date(startsAt).toISOString(),
+    });
+    expect(bookedJson.availability[0]).not.toHaveProperty('memberId');
+  });
 });

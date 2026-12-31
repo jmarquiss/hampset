@@ -15,6 +15,17 @@ import { apiErrorSchema } from '../schemas/me.schema';
 const { coachAvailability, coachProfile, user } = schema;
 const params = z.object({ id: z.string().min(1) });
 const tags = ['Coaches'];
+const hasActiveBooking = sql`exists (
+  select 1 from coach_booking
+  where coach_booking.availability_id = coach_availability.id and coach_booking.active = 1
+)`;
+const slotFields = {
+  coachId: coachAvailability.coachId,
+  endsAt: coachAvailability.endsAt,
+  id: coachAvailability.id,
+  isBooked: hasActiveBooking.mapWith(Boolean),
+  startsAt: coachAvailability.startsAt,
+};
 
 export const availabilityRoutes = new OpenAPIHono<AppEnv>({
   defaultHook: (result, c) => {
@@ -57,7 +68,7 @@ export const availabilityRoutes = new OpenAPIHono<AppEnv>({
         );
       if (!profile) throw new HTTPException(404, { message: 'Coach not found' });
       const availability = await db
-        .select()
+        .select(slotFields)
         .from(coachAvailability)
         .where(
           and(
@@ -85,7 +96,7 @@ export const availabilityRoutes = new OpenAPIHono<AppEnv>({
       if (!c.var.user.roles.includes('coach'))
         throw new HTTPException(403, { message: 'Coach role required' });
       const slots = await getDb(c.env.DB)
-        .select()
+        .select(slotFields)
         .from(coachAvailability)
         .where(
           and(
@@ -144,7 +155,7 @@ export const availabilityRoutes = new OpenAPIHono<AppEnv>({
         .run();
       if (!result.meta.changes)
         throw new HTTPException(409, { message: 'This time overlaps existing availability' });
-      return c.json(slot, 201);
+      return c.json({ ...slot, isBooked: false }, 201);
     },
   )
   .openapi(
@@ -158,16 +169,23 @@ export const availabilityRoutes = new OpenAPIHono<AppEnv>({
     async (c) => {
       if (!c.var.user.roles.includes('coach'))
         throw new HTTPException(403, { message: 'Coach role required' });
-      const deleted = await getDb(c.env.DB)
+      const db = getDb(c.env.DB);
+      const ownedSlot = and(
+        eq(coachAvailability.id, c.req.valid('param').id),
+        eq(coachAvailability.coachId, c.var.user.id),
+      );
+      const [deleted] = await db
         .delete(coachAvailability)
-        .where(
-          and(
-            eq(coachAvailability.id, c.req.valid('param').id),
-            eq(coachAvailability.coachId, c.var.user.id),
-          ),
-        )
+        .where(and(ownedSlot, sql`not ${hasActiveBooking}`))
         .returning({ id: coachAvailability.id });
-      if (!deleted.length) throw new HTTPException(404, { message: 'Availability not found' });
+      if (!deleted) {
+        const [slot] = await db
+          .select({ id: coachAvailability.id })
+          .from(coachAvailability)
+          .where(ownedSlot);
+        if (!slot) throw new HTTPException(404, { message: 'Availability not found' });
+        throw new HTTPException(409, { message: 'This slot has an active booking request' });
+      }
       return c.body(null, 204);
     },
   );

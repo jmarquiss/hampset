@@ -24,6 +24,7 @@ export const availabilitySchema = z.object({
   coachId: z.string(),
   endsAt: z.string(),
   id: z.string(),
+  isBooked: z.boolean().default(false),
   startsAt: z.string(),
 });
 export type Availability = z.infer<typeof availabilitySchema>;

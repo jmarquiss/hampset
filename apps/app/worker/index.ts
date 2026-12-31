@@ -9,6 +9,7 @@ import { scheduled } from './crons';
 import { requireMember, requireSession } from './middlewares/auth.middleware';
 import { authRoutes } from './routes/auth';
 import { availabilityRoutes } from './routes/availability';
+import { bookingRoutes } from './routes/bookings';
 import { coachRoutes } from './routes/coaches';
 import { registerDevRoutes } from './routes/dev';
 import { meRoutes } from './routes/me';
@@ -36,6 +37,7 @@ app.route('/', meRoutes);
 app.use(requireMember);
 app.route('/', coachRoutes);
 app.route('/', availabilityRoutes);
+app.route('/', bookingRoutes);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => {

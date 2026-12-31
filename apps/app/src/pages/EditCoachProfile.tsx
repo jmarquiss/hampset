@@ -6,6 +6,7 @@ import { Link, Navigate, useOutletContext } from 'react-router';
 import type { CoachProfile } from '../../worker/schemas/coach.schema';
 import type { Me } from '../hooks/useMe';
 
+import { BookingRequests } from '../components/BookingRequests';
 import { CoachProfileForm } from '../components/CoachProfileForm';
 import { ManageAvailability } from '../components/ManageAvailability';
 
@@ -35,6 +36,9 @@ export function EditCoachProfile() {
       ) : (
         <>
           <CoachProfileForm memberName={me.name} profile={data} />
+          <div className="mt-6">
+            <BookingRequests incoming />
+          </div>
           <ManageAvailability />
         </>
       )}

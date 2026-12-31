@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const createdAt = integer('created_at', { mode: 'timestamp_ms' })
   .notNull()
@@ -125,4 +125,34 @@ export const coachAvailability = sqliteTable(
     createdAt,
   },
   (t) => [index('coach_availability_coach_start_idx').on(t.coachId, t.startsAt)],
+);
+
+export const bookingStatuses = ['pending', 'confirmed', 'rejected'] as const;
+export type BookingStatus = (typeof bookingStatuses)[number];
+
+/** A member's request to book one coach availability slot. */
+export const coachBooking = sqliteTable(
+  'coach_booking',
+  {
+    id: text('id').primaryKey(),
+    availabilityId: text('availability_id')
+      .notNull()
+      .references(() => coachAvailability.id, { onDelete: 'cascade' }),
+    coachId: text('coach_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: bookingStatuses }).notNull().default('pending'),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [
+    index('coach_booking_member_created_idx').on(t.memberId, t.createdAt),
+    index('coach_booking_coach_created_idx').on(t.coachId, t.createdAt),
+    uniqueIndex('coach_booking_active_availability_unique')
+      .on(t.availabilityId)
+      .where(sql`${t.status} in ('pending', 'confirmed')`),
+  ],
 );

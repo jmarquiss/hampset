@@ -5,6 +5,8 @@ import { useOutletContext } from 'react-router';
 
 import type { Me } from '../hooks/useMe';
 
+import { BookingRequests } from '../components/BookingRequests';
+
 const links = [
   {
     body: 'See upcoming matches and scorecards on Play-Cricket.',
@@ -37,6 +39,9 @@ export function Home() {
           features will appear here soon.
         </p>
       </Card>
+      <div className="mb-6">
+        <BookingRequests />
+      </div>
       <CardGrid>
         {links.map((link) => (
           <Card key={link.title} title={link.title} subtitle={link.body} href={link.href} />

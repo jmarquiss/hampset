@@ -1,13 +1,15 @@
 import { api } from '@club/shared/api';
 import { ButtonLink, Card, ErrorText, Loading, PageHeader } from '@club/shared/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { Link, useOutletContext, useParams } from 'react-router';
 
 import type { CoachDetail } from '../../worker/schemas/coach.schema';
+import type { Me } from '../hooks/useMe';
 
 import { CoachAvailability } from '../components/CoachAvailability';
 
 export function CoachProfilePage() {
+  const me = useOutletContext<Me>();
   const { id } = useParams();
   const { data, error, isPending } = useQuery({
     queryFn: () => api<CoachDetail>(`/coaches/${encodeURIComponent(id ?? '')}`),
@@ -41,7 +43,7 @@ export function CoachProfilePage() {
         <p className="wrap-anywhere whitespace-pre-wrap">{data.description}</p>
       </Card>
       <div className="mt-6">
-        <CoachAvailability slots={data.availability} />
+        <CoachAvailability coachId={me.id} slots={data.availability} />
       </div>
     </>
   );

@@ -6,7 +6,7 @@ import type { Env } from '../env';
 const { coachAvailability, session } = schema;
 
 /**
- * Deletes expired auth sessions and availability slots that have fully ended. Better Auth only
+ * Removes expired sessions and availability slots that have fully ended. Better Auth only
  * removes an expired session when its cookie is next used, so sessions from abandoned browsers
  * would otherwise stay forever.
  *
@@ -15,21 +15,27 @@ const { coachAvailability, session } = schema;
  * Queries D1 directly rather than through Better Auth, which would be slow to start within the
  * free plan's 10 ms CPU limit.
  */
-export const deleteExpiredSessions = {
+const cleanupTasks = [
+  {
+    name: 'expired sessions',
+    run: (db: ReturnType<typeof getDb>, now: Date) =>
+      db.delete(session).where(lt(session.expiresAt, now)).run(),
+  },
+  {
+    name: 'past availability slots',
+    run: (db: ReturnType<typeof getDb>, now: Date) =>
+      db.delete(coachAvailability).where(lte(coachAvailability.endsAt, now.toISOString())).run(),
+  },
+];
+
+export const dailyCleanup = {
   async run(controller: ScheduledController, env: Env) {
     const db = getDb(env.DB);
     const now = new Date(controller.scheduledTime);
-    const expiredSessions = await db
-      .delete(session)
-      .where(lt(session.expiresAt, now))
-      .run();
-    const pastAvailability = await db
-      .delete(coachAvailability)
-      .where(lte(coachAvailability.endsAt, now.toISOString()))
-      .run();
-    console.log(
-      `Deleted ${expiredSessions.meta.changes} expired sessions and ${pastAvailability.meta.changes} past availability slots`,
-    );
+    for (const task of cleanupTasks) {
+      const result = await task.run(db, now);
+      console.log(`Deleted ${result.meta.changes} ${task.name}`);
+    }
   },
   schedule: '0 3 * * *',
 };

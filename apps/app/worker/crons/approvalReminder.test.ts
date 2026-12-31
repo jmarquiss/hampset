@@ -12,56 +12,52 @@ function jsonBody(request?: RequestInit): unknown {
   return JSON.parse(request.body);
 }
 
-it.each([
-  { cron: '0 8 * * *', scheduledTime: '2026-01-15T08:00:00.000Z', sends: false },
-  { cron: '0 9 * * *', scheduledTime: '2026-01-15T09:00:00.000Z', sends: true },
-  { cron: '0 8 * * *', scheduledTime: '2026-07-15T08:00:00.000Z', sends: true },
-  { cron: '0 9 * * *', scheduledTime: '2026-07-15T09:00:00.000Z', sends: false },
-])(
-  'sends only at 09:00 Europe/London for $scheduledTime',
-  async ({ cron, scheduledTime, sends }) => {
-    const db = getDb(env.DB);
-    const recipientId = crypto.randomUUID();
-    const pendingId = crypto.randomUUID();
-    await db.insert(schema.user).values([
-      {
-        adminEmails: true,
-        approvedAt: new Date(),
-        email: `${recipientId}@example.com`,
-        id: recipientId,
-        name: 'Reminder schedule recipient',
-      },
-      { email: `${pendingId}@example.com`, id: pendingId, name: 'Pending member' },
-    ]);
+it('runs once at 09:00 UTC', async () => {
+  const db = getDb(env.DB);
+  const recipientId = crypto.randomUUID();
+  const pendingId = crypto.randomUUID();
+  await db.insert(schema.user).values([
+    {
+      adminEmails: true,
+      approvedAt: new Date(),
+      email: `${recipientId}@example.com`,
+      id: recipientId,
+      name: 'Reminder schedule recipient',
+    },
+    { email: `${pendingId}@example.com`, id: pendingId, name: 'Pending member' },
+  ]);
 
-    const fetchMock = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
-      Promise.resolve(new Response('{}', { status: 200 })),
-    );
-    vi.stubGlobal('fetch', fetchMock);
-    try {
-      const controller = createScheduledController({
-        cron,
-        scheduledTime: Date.parse(scheduledTime),
-      });
-      const handler = approvalReminderCrons.find((job) => job.schedule === cron);
-      if (!handler) throw new Error(`Missing reminder schedule ${cron}`);
-      await handler.run(controller, {
-        ...env,
-        RESEND_API_KEY: 'test-key',
-      });
-      expect(fetchMock).toHaveBeenCalledTimes(sends ? 1 : 0);
-    } finally {
-      vi.unstubAllGlobals();
-      await db.delete(schema.user).where(inArray(schema.user.id, [recipientId, pendingId]));
-    }
-  },
-);
+  const fetchMock = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
+    Promise.resolve(new Response('{}', { status: 200 })),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    const controller = createScheduledController({
+      cron: '0 9 * * *',
+      scheduledTime: Date.parse('2026-01-15T09:00:00.000Z'),
+    });
+    const handler = approvalReminderCrons.find((job) => job.schedule === controller.cron);
+    if (!handler) throw new Error(`Missing reminder schedule ${controller.cron}`);
+    await handler.run(controller, {
+      ...env,
+      RESEND_API_KEY: 'test-key',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+    await db.delete(schema.user).where(inArray(schema.user.id, [recipientId, pendingId]));
+  }
+});
 
 it.each([
   { count: 1, subject: '1 member is waiting for approval.' },
   { count: 3, subject: '3 members are waiting for approval.' },
 ])('renders the $count-member reminder email', async ({ count, subject }) => {
-  const email = await approvalReminderEmail(count, 'https://admin.hampset.co.uk/');
+  const email = await approvalReminderEmail(
+    count,
+    'https://admin.hampset.co.uk/',
+    'https://app.hampset.co.uk/scorpion-navy.svg',
+  );
   expect(email.subject).toBe(subject);
   expect(email.html).toContain('scorpion-navy.svg');
   expect(email.text).toContain('Review approvals https://admin.hampset.co.uk/');
@@ -143,8 +139,8 @@ it('sends private reminders only to active members who opted in', async () => {
   vi.stubGlobal('fetch', fetchMock);
   try {
     const controller = createScheduledController({
-      cron: '0 8 * * *',
-      scheduledTime: Date.parse('2026-07-15T08:00:00.000Z'),
+      cron: '0 9 * * *',
+      scheduledTime: Date.parse('2026-07-15T09:00:00.000Z'),
     });
     const handler = approvalReminderCrons.find((job) => job.schedule === controller.cron);
     if (!handler) throw new Error(`Missing reminder schedule ${controller.cron}`);

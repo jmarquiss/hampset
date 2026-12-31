@@ -81,12 +81,9 @@ describe('Member role modal', () => {
     const onClose = vi.fn();
     const view = render(<MemberModal member={member} onClose={onClose} />);
     const reminderToggle = screen.getByRole<HTMLInputElement>('switch', {
-      name: 'Receive approval reminders',
+      name: 'Receive admin emails',
     });
     expect(reminderToggle.checked).toBe(false);
-    expect(
-      screen.getByText('Active members with this on get an email when sign-ups are waiting.'),
-    ).toBeTruthy();
     fireEvent.click(reminderToggle);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(mutate).toHaveBeenCalledWith(
@@ -96,7 +93,7 @@ describe('Member role modal', () => {
 
     view.unmount();
     render(<MemberModal member={member} onClose={onClose} />);
-    fireEvent.click(screen.getByRole('switch', { name: 'Receive approval reminders' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Receive admin emails' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledOnce();
     expect(mutate).toHaveBeenCalledOnce();

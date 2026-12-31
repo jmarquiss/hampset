@@ -71,7 +71,7 @@ it('shows the approval reminder preference in member settings activity', () => {
   render(<AuditList />);
   fireEvent.click(screen.getByRole('button', { name: /View updated member settings details/ }));
   expect(screen.getByRole('columnheader', { name: 'Field' })).toBeTruthy();
-  expect(screen.getByText('Approval reminder emails')).toBeTruthy();
+  expect(screen.getByText('Receive admin emails')).toBeTruthy();
   expect(screen.getByText('Off')).toBeTruthy();
   expect(screen.getByText('On')).toBeTruthy();
 });

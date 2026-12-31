@@ -1,13 +1,18 @@
 import type { ReactNode } from 'react';
 
+import { club } from '@club/shared/club';
+import clubLogo from '@club/shared/logo/scorpion-navy.svg?url';
+import themeCss from '@club/shared/theme.css?raw';
 import {
   Body,
+  Column,
   Container,
   Head,
   Heading,
   Html,
   Img,
   Preview,
+  Row,
   Section,
 } from '@react-email/components';
 import { render, toPlainText } from '@react-email/render';
@@ -15,7 +20,29 @@ import { render, toPlainText } from '@react-email/render';
 import type { Env } from './env';
 
 const FROM_EMAIL = 'noreply@hampset.co.uk';
-const LOGO_URL = 'https://app.hampset.co.uk/scorpion-navy.svg';
+
+const defaults = {
+  brand: '#0b1f3a',
+  ink: '#1a1f29',
+  line: '#d9dde3',
+  muted: '#5b6472',
+  surface: '#f7f8fa',
+  white: '#ffffff',
+};
+
+const themeColor = (name: keyof typeof defaults) =>
+  new RegExp(`--color-${name}:\\s*([^;]+);`).exec(themeCss)?.[1]?.trim() ?? defaults[name];
+
+export const emailColors = {
+  brand: themeColor('brand'),
+  ink: themeColor('ink'),
+  line: themeColor('line'),
+  muted: themeColor('muted'),
+  surface: themeColor('surface'),
+  white: themeColor('white'),
+};
+
+export const emailLogoUrl = (appUrl: string) => new URL(clubLogo, appUrl).toString();
 
 export interface EmailContent {
   html: string;
@@ -23,34 +50,51 @@ export interface EmailContent {
   text: string;
 }
 
-export function EmailLayout({ children, preview }: { children: ReactNode; preview: string }) {
+export function EmailLayout({
+  children,
+  logoUrl,
+  preview,
+}: {
+  children: ReactNode;
+  logoUrl: string;
+  preview: string;
+}) {
   return (
     <Html lang="en">
       <Head />
       <Preview>{preview}</Preview>
       <Body
         style={{
-          backgroundColor: '#f7f8fa',
-          color: '#1a1f29',
+          backgroundColor: emailColors.surface,
+          color: emailColors.ink,
           fontFamily: 'Arial, sans-serif',
           margin: 0,
         }}
       >
         <Container
           style={{
-            backgroundColor: '#fff',
-            border: '1px solid #d9dde3',
+            backgroundColor: emailColors.white,
+            border: `1px solid ${emailColors.line}`,
             borderRadius: 8,
             margin: '28px auto',
             maxWidth: 560,
             padding: 28,
           }}
         >
-          <Section style={{ borderTop: '5px solid #0b1f3a', paddingTop: 16 }}>
-            <Img alt="Hampset Cricket Club" height="48" src={LOGO_URL} width="63" />
-            <Heading as="h1" style={{ color: '#1a1f29', fontSize: 24, lineHeight: 1.3 }}>
-              Hampset Cricket Club
-            </Heading>
+          <Section style={{ borderTop: `5px solid ${emailColors.brand}`, paddingTop: 16 }}>
+            <Row>
+              <Column style={{ verticalAlign: 'middle', width: 72 }}>
+                <Img alt={club.name} height="48" src={logoUrl} width="63" />
+              </Column>
+              <Column style={{ verticalAlign: 'middle' }}>
+                <Heading
+                  as="h1"
+                  style={{ color: emailColors.brand, fontSize: 24, lineHeight: 1.3, margin: 0 }}
+                >
+                  {club.name}
+                </Heading>
+              </Column>
+            </Row>
             {children}
           </Section>
         </Container>
@@ -62,14 +106,20 @@ export function EmailLayout({ children, preview }: { children: ReactNode; previe
 /** Build email-safe HTML and its plain text alternative from one React Email template. */
 export async function createEmail({
   content,
+  logoUrl,
   preview,
   subject,
 }: {
   content: ReactNode;
+  logoUrl: string;
   preview: string;
   subject: string;
 }): Promise<EmailContent> {
-  const html = await render(<EmailLayout preview={preview}>{content}</EmailLayout>);
+  const html = await render(
+    <EmailLayout logoUrl={logoUrl} preview={preview}>
+      {content}
+    </EmailLayout>,
+  );
   return { html, subject, text: toPlainText(html) };
 }
 

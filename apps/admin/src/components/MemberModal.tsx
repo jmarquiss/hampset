@@ -1,6 +1,6 @@
 import { roles } from '@club/db';
 import { Button, ErrorText, Form, FormActions, FormSection, Modal, Toggle } from '@club/shared/ui';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 
 import { formatDate, useMemberSettings, type Member } from '../lib/queries';
 
@@ -14,7 +14,6 @@ export function MemberModal({ member, onClose }: { member: Member; onClose: () =
   );
   const adminEmailsChanged = member.adminEmails !== adminEmails;
   const changed = roleChanged || adminEmailsChanged;
-  const descriptionId = useId();
   const details = [
     { label: 'Name', value: member.name },
     { label: 'Status', value: member.status },
@@ -70,15 +69,11 @@ export function MemberModal({ member, onClose }: { member: Member; onClose: () =
         <FormSection title="Notifications">
           <div className="space-y-1">
             <Toggle
-              aria-describedby={descriptionId}
               checked={adminEmails}
               onChange={(event) => setAdminEmails(event.target.checked)}
             >
-              Receive approval reminders
+              Receive admin emails
             </Toggle>
-            <p id={descriptionId} className="max-w-prose text-sm text-muted">
-              Active members with this on get an email when sign-ups are waiting.
-            </p>
           </div>
         </FormSection>
         <ErrorText error={change.error} />

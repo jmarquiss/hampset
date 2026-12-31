@@ -33,9 +33,6 @@ export default defineConfig(({ mode }) => ({
         schedule: '0 3 * * *',
       }),
       triggers.scheduled({
-        schedule: '0 8 * * *',
-      }),
-      triggers.scheduled({
         schedule: '0 9 * * *',
       }),
     ],

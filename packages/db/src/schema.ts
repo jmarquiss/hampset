@@ -128,7 +128,6 @@ export const coachAvailability = sqliteTable(
 );
 
 export const bookingStatuses = ['pending', 'confirmed', 'rejected'] as const;
-export type BookingStatus = (typeof bookingStatuses)[number];
 
 /** A member's request to book one coach availability slot. */
 export const coachBooking = sqliteTable(
@@ -145,14 +144,16 @@ export const coachBooking = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     status: text('status', { enum: bookingStatuses }).notNull().default('pending'),
+    active: integer('active').generatedAlwaysAs(
+      sql`case when status in ('pending', 'confirmed') then 1 end`,
+    ),
     createdAt,
     updatedAt,
   },
   (t) => [
     index('coach_booking_member_created_idx').on(t.memberId, t.createdAt),
     index('coach_booking_coach_created_idx').on(t.coachId, t.createdAt),
-    uniqueIndex('coach_booking_active_availability_unique')
-      .on(t.availabilityId)
-      .where(sql`${t.status} in ('pending', 'confirmed')`),
+    // NULL allows multiple declined requests. The slot prefix also indexes cascade deletes.
+    uniqueIndex('coach_booking_active_availability_unique').on(t.availabilityId, t.active),
   ],
 );

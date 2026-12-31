@@ -43,7 +43,7 @@ export function CoachProfilePage() {
         <p className="wrap-anywhere whitespace-pre-wrap">{data.description}</p>
       </Card>
       <div className="mt-6">
-        <CoachAvailability coachId={me.id} slots={data.availability} />
+        <CoachAvailability viewerId={me.id} slots={data.availability} />
       </div>
     </>
   );

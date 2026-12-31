@@ -1,6 +1,6 @@
 import { getDb, schema } from '@club/db';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, gt } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import type { AppEnv } from '../env';
@@ -60,10 +60,8 @@ export const bookingRoutes = new OpenAPIHono<AppEnv>()
         throw new HTTPException(400, { message: 'You cannot book your own coaching slot' });
       const id = crypto.randomUUID();
       const createdAt = new Date();
-      let result;
-      try {
-        result = await c.env.DB.prepare(
-          `
+      const result = await c.env.DB.prepare(
+        `
           INSERT INTO coach_booking (id, availability_id, coach_id, member_id, status, created_at, updated_at)
           SELECT ?, a.id, a.coach_id, ?, 'pending', ?, ?
           FROM coach_availability a
@@ -72,24 +70,19 @@ export const bookingRoutes = new OpenAPIHono<AppEnv>()
           WHERE a.id = ? AND a.coach_id = ? AND a.starts_at > ? AND p.is_visible = 1
             AND coach.approved_at IS NOT NULL AND coach.disabled_at IS NULL
             AND EXISTS (SELECT 1 FROM json_each(coach.roles) WHERE value = 'coach')
-            AND NOT EXISTS (SELECT 1 FROM coach_booking b WHERE b.availability_id = a.id AND b.status IN ('pending', 'confirmed'))
+          ON CONFLICT DO NOTHING
         `,
+      )
+        .bind(
+          id,
+          c.var.user.id,
+          createdAt.getTime(),
+          createdAt.getTime(),
+          availabilityId,
+          coachId,
+          createdAt.toISOString(),
         )
-          .bind(
-            id,
-            c.var.user.id,
-            createdAt.getTime(),
-            createdAt.getTime(),
-            availabilityId,
-            coachId,
-            new Date().toISOString(),
-          )
-          .run();
-      } catch (error) {
-        if (String(error).toLowerCase().includes('unique'))
-          throw new HTTPException(409, { message: 'This slot has already been requested' });
-        throw error;
-      }
+        .run();
       if (!result.meta.changes)
         throw new HTTPException(409, { message: 'This slot is no longer available' });
       const [booking] = await bookingRows(getDb(c.env.DB)).where(eq(coachBooking.id, id));
@@ -165,30 +158,30 @@ export const bookingRoutes = new OpenAPIHono<AppEnv>()
         throw new HTTPException(403, { message: 'Coach role required' });
       const { id } = c.req.valid('param');
       const { status } = c.req.valid('json');
-      const updated = await getDb(c.env.DB)
-        .update(coachBooking)
-        .set({ status, updatedAt: new Date() })
+      const db = getDb(c.env.DB);
+      const now = new Date();
+      const ownedBooking = and(eq(coachBooking.id, id), eq(coachBooking.coachId, c.var.user.id));
+      const futureSlot = db
+        .select({ id: coachAvailability.id })
+        .from(coachAvailability)
         .where(
           and(
-            eq(coachBooking.id, id),
-            eq(coachBooking.coachId, c.var.user.id),
-            eq(coachBooking.status, 'pending'),
-            sql`exists (select 1 from coach_availability where coach_availability.id = ${coachBooking.availabilityId} and coach_availability.starts_at > ${new Date().toISOString()})`,
+            eq(coachAvailability.id, coachBooking.availabilityId),
+            gt(coachAvailability.startsAt, now.toISOString()),
           ),
-        )
+        );
+      const [updated] = await db
+        .update(coachBooking)
+        .set({ status, updatedAt: now })
+        .where(and(ownedBooking, eq(coachBooking.status, 'pending'), exists(futureSlot)))
         .returning({ id: coachBooking.id });
-      if (!updated.length) {
-        const [exists] = await getDb(c.env.DB)
-          .select({ id: coachBooking.id })
-          .from(coachBooking)
-          .where(and(eq(coachBooking.id, id), eq(coachBooking.coachId, c.var.user.id)));
-        if (!exists) throw new HTTPException(404, { message: 'Booking request not found' });
+      const [booking] = await bookingRows(db).where(ownedBooking);
+      if (!booking) throw new HTTPException(404, { message: 'Booking request not found' });
+      if (!updated) {
         throw new HTTPException(409, {
           message: 'This request is no longer pending or the session has started',
         });
       }
-      const [booking] = await bookingRows(getDb(c.env.DB)).where(eq(coachBooking.id, id));
-      if (!booking) throw new HTTPException(404, { message: 'Booking request not found' });
       return c.json({ ...booking, createdAt: booking.createdAt.toISOString() }, 200);
     },
   );

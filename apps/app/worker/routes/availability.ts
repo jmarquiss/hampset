@@ -15,14 +15,15 @@ import { apiErrorSchema } from '../schemas/me.schema';
 const { coachAvailability, coachProfile, user } = schema;
 const params = z.object({ id: z.string().min(1) });
 const tags = ['Coaches'];
+const hasActiveBooking = sql`exists (
+  select 1 from coach_booking
+  where coach_booking.availability_id = coach_availability.id and coach_booking.active = 1
+)`;
 const slotFields = {
   coachId: coachAvailability.coachId,
   endsAt: coachAvailability.endsAt,
   id: coachAvailability.id,
-  isBooked:
-    sql<boolean>`exists (select 1 from coach_booking where coach_booking.availability_id = coach_availability.id and coach_booking.status in ('pending', 'confirmed'))`.mapWith(
-      Boolean,
-    ),
+  isBooked: hasActiveBooking.mapWith(Boolean),
   startsAt: coachAvailability.startsAt,
 };
 
@@ -168,26 +169,20 @@ export const availabilityRoutes = new OpenAPIHono<AppEnv>({
     async (c) => {
       if (!c.var.user.roles.includes('coach'))
         throw new HTTPException(403, { message: 'Coach role required' });
-      const deleted = await getDb(c.env.DB)
+      const db = getDb(c.env.DB);
+      const ownedSlot = and(
+        eq(coachAvailability.id, c.req.valid('param').id),
+        eq(coachAvailability.coachId, c.var.user.id),
+      );
+      const [deleted] = await db
         .delete(coachAvailability)
-        .where(
-          and(
-            eq(coachAvailability.id, c.req.valid('param').id),
-            eq(coachAvailability.coachId, c.var.user.id),
-            sql`not exists (select 1 from coach_booking where coach_booking.availability_id = coach_availability.id and coach_booking.status in ('pending', 'confirmed'))`,
-          ),
-        )
+        .where(and(ownedSlot, sql`not ${hasActiveBooking}`))
         .returning({ id: coachAvailability.id });
-      if (!deleted.length) {
-        const [slot] = await getDb(c.env.DB)
+      if (!deleted) {
+        const [slot] = await db
           .select({ id: coachAvailability.id })
           .from(coachAvailability)
-          .where(
-            and(
-              eq(coachAvailability.id, c.req.valid('param').id),
-              eq(coachAvailability.coachId, c.var.user.id),
-            ),
-          );
+          .where(ownedSlot);
         if (!slot) throw new HTTPException(404, { message: 'Availability not found' });
         throw new HTTPException(409, { message: 'This slot has an active booking request' });
       }

@@ -16,6 +16,13 @@ import { useId, useState } from 'react';
 import type { Booking } from '../../worker/schemas/booking.schema';
 import type { Availability } from '../../worker/schemas/coach.schema';
 
+import { bookingStatusLabel, myBookings } from '../lib/bookings';
+
+const dayDescriptions = {
+  available: 'Sessions available',
+  full: 'All sessions booked',
+  none: 'No sessions',
+};
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
@@ -24,22 +31,19 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
 });
 const lastSessionDate = '9999-12-31';
 
-type MemberBooking = Pick<Booking, 'availabilityId' | 'createdAt' | 'id' | 'status'>;
-
 export function CoachAvailability({
-  coachId,
   editable = false,
   slots,
+  viewerId,
 }: {
-  coachId?: string;
   editable?: boolean;
   slots: Availability[];
+  viewerId?: string;
 }) {
   const client = useQueryClient();
   const { data: bookings = [] } = useQuery({
-    enabled: !editable,
-    queryFn: () => api<MemberBooking[]>('/me/bookings'),
-    queryKey: ['my-bookings'],
+    ...myBookings,
+    enabled: !editable && slots.length > 0 && slots[0]?.coachId !== viewerId,
   });
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -78,24 +82,25 @@ export function CoachAvailability({
         `/coaches/${encodeURIComponent(slot.coachId)}/availability/${encodeURIComponent(slot.id)}/booking`,
         { method: 'POST' },
       ),
-    onError: async () => {
-      // Availability may change after load, for example if another member books first.
-      await client.invalidateQueries({ queryKey: ['coach'] });
-    },
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ['my-bookings'] });
-      await client.invalidateQueries({ queryKey: ['coach'] });
+    onSettled: async (booking, _error, slot) => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['coach', slot.coachId] }),
+        booking && client.invalidateQueries({ queryKey: myBookings.queryKey }),
+      ]);
     },
   });
-  const selectedSlots = slots.filter(
-    (slot) => calendarDateKey(new Date(slot.startsAt)) === selected,
-  );
-  const daySlots = (date: Date) =>
-    slots.filter((slot) => calendarDateKey(new Date(slot.startsAt)) === calendarDateKey(date));
+  const slotsByDay = new Map<string, Availability[]>();
+  for (const slot of slots) {
+    const day = calendarDateKey(new Date(slot.startsAt));
+    const daySlots = slotsByDay.get(day);
+    if (daySlots) daySlots.push(slot);
+    else slotsByDay.set(day, [slot]);
+  }
+  const selectedSlots = slotsByDay.get(selected) ?? [];
   const dayStatus = (date: Date) => {
-    const slotsOnDay = daySlots(date);
-    if (slotsOnDay.length === 0) return 'none' as const;
-    return slotsOnDay.every((slot) => slot.isBooked) ? ('full' as const) : ('available' as const);
+    const slotsOnDay = slotsByDay.get(calendarDateKey(date));
+    if (!slotsOnDay) return 'none';
+    return slotsOnDay.every((slot) => slot.isBooked) ? 'full' : 'available';
   };
   return (
     <Card title="Coaching availability">
@@ -119,13 +124,7 @@ export function CoachAvailability({
               setDateInput(date);
               save.reset();
             }}
-            getDayDescription={(date) =>
-              dayStatus(date) === 'full'
-                ? 'All sessions booked'
-                : dayStatus(date) === 'available'
-                  ? 'Sessions available'
-                  : 'No sessions'
-            }
+            getDayDescription={(date) => dayDescriptions[dayStatus(date)]}
             getDayStatus={dayStatus}
           />
           <ul
@@ -167,12 +166,13 @@ export function CoachAvailability({
           <ul className="space-y-3">
             {selectedSlots.map((slot) => {
               const slotBookings = bookings.filter((booking) => booking.availabilityId === slot.id);
-              const myBooking =
-                slotBookings.find((booking) => booking.status !== 'rejected') ?? slotBookings[0];
-              const activeBooking =
-                myBooking?.status === 'pending' || myBooking?.status === 'confirmed';
+              const activeBooking = slotBookings.find((booking) => booking.status !== 'rejected');
               const booked = slot.isBooked && !activeBooking;
-              const ownStatus = booked ? undefined : myBooking?.status;
+              const ownStatus = booked ? undefined : (activeBooking ?? slotBookings[0])?.status;
+              const ownSlot = slot.coachId === viewerId;
+              const startsAt = new Date(slot.startsAt);
+              const endsAt = new Date(slot.endsAt);
+              const startTime = timeFormat.format(startsAt);
               return (
                 <li
                   key={slot.id}
@@ -180,14 +180,12 @@ export function CoachAvailability({
                 >
                   <div className="min-w-0 space-y-2">
                     <span className="block">
-                      {timeFormat.format(new Date(slot.startsAt))} –{' '}
-                      {timeFormat.format(new Date(slot.endsAt))}
-                      {calendarDateKey(new Date(slot.endsAt)) !==
-                        calendarDateKey(new Date(slot.startsAt)) && (
+                      {startTime} – {timeFormat.format(endsAt)}
+                      {calendarDateKey(endsAt) !== calendarDateKey(startsAt) && (
                         <span className="text-xs text-muted">
                           {' '}
                           (
-                          {new Date(slot.endsAt).toLocaleDateString('en-GB', {
+                          {endsAt.toLocaleDateString('en-GB', {
                             day: 'numeric',
                             month: 'short',
                           })}
@@ -195,26 +193,21 @@ export function CoachAvailability({
                         </span>
                       )}
                     </span>
-                    {!editable &&
-                      (ownStatus ? (
-                        <p className="text-sm font-medium" role="status">
-                          Your request:{' '}
-                          {ownStatus === 'pending'
-                            ? 'Awaiting coach approval'
-                            : ownStatus === 'confirmed'
-                              ? 'Confirmed'
-                              : 'Declined'}
-                        </p>
-                      ) : booked ? (
-                        <p className="text-sm font-medium text-muted">Booked</p>
-                      ) : null)}
+                    {!editable && ownStatus && (
+                      <p className="text-sm font-medium" role="status">
+                        Your request: {bookingStatusLabel[ownStatus]}
+                      </p>
+                    )}
+                    {!editable && booked && (
+                      <p className="text-sm font-medium text-muted">Booked</p>
+                    )}
                   </div>
                   {editable && !slot.isBooked && (
                     <Button
                       variant="danger"
                       size="sm"
                       disabled={remove.isPending}
-                      aria-label={`Remove session at ${timeFormat.format(new Date(slot.startsAt))}`}
+                      aria-label={`Remove session at ${startTime}`}
                       onClick={() => {
                         remove.mutate(slot.id);
                       }}
@@ -225,22 +218,19 @@ export function CoachAvailability({
                   {editable && slot.isBooked && (
                     <span className="text-sm font-medium text-muted">Booked</span>
                   )}
-                  {!editable && !activeBooking && !booked && slot.coachId !== coachId && (
+                  {!editable && !activeBooking && !booked && !ownSlot && (
                     <Button
                       size="sm"
-                      aria-label={`Request session at ${timeFormat.format(new Date(slot.startsAt))} on ${new Date(slot.startsAt).toLocaleDateString('en-GB', { dateStyle: 'long' })}`}
+                      aria-label={`Request session at ${startTime} on ${startsAt.toLocaleDateString('en-GB', { dateStyle: 'long' })}`}
                       disabled={request.isPending}
-                      onClick={() => {
-                        request.reset();
-                        request.mutate(slot);
-                      }}
+                      onClick={() => request.mutate(slot)}
                     >
                       {request.isPending && request.variables.id === slot.id
                         ? 'Requesting…'
                         : 'Request session'}
                     </Button>
                   )}
-                  {!editable && slot.coachId === coachId && (
+                  {!editable && ownSlot && (
                     <span className="text-sm text-muted">Your availability</span>
                   )}
                 </li>

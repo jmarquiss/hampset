@@ -1,14 +1,19 @@
 import { getDb, schema } from '@club/db';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { and, desc, eq, exists, gt } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 import { HTTPException } from 'hono/http-exception';
 
 import type { AppEnv } from '../env';
 
+import { bookingDecisionEmail, bookingRequestEmail } from '../bookingEmail';
+import { emailLogoUrl, sendEmail } from '../email';
 import { bookingDecisionSchema, bookingSchema } from '../schemas/booking.schema';
 import { apiErrorSchema } from '../schemas/me.schema';
 
 const { coachAvailability, coachBooking, coachProfile, user } = schema;
+const coachUser = alias(user, 'booking_coach_user');
+const memberUser = alias(user, 'booking_member_user');
 const bookingParams = z.object({ id: z.string().min(1) });
 const slotParams = z.object({ availabilityId: z.string().min(1), coachId: z.string().min(1) });
 const response = {
@@ -20,20 +25,23 @@ function bookingRows(db: ReturnType<typeof getDb>) {
   return db
     .select({
       availabilityId: coachBooking.availabilityId,
+      coachEmail: coachUser.email,
       coachId: coachBooking.coachId,
       coachName: coachProfile.name,
       createdAt: coachBooking.createdAt,
       endsAt: coachAvailability.endsAt,
       id: coachBooking.id,
+      memberEmail: memberUser.email,
       memberId: coachBooking.memberId,
-      memberName: user.name,
+      memberName: memberUser.name,
       startsAt: coachAvailability.startsAt,
       status: coachBooking.status,
     })
     .from(coachBooking)
     .innerJoin(coachAvailability, eq(coachAvailability.id, coachBooking.availabilityId))
     .innerJoin(coachProfile, eq(coachProfile.userId, coachBooking.coachId))
-    .innerJoin(user, eq(user.id, coachBooking.memberId));
+    .innerJoin(coachUser, eq(coachUser.id, coachBooking.coachId))
+    .innerJoin(memberUser, eq(memberUser.id, coachBooking.memberId));
 }
 
 export const bookingRoutes = new OpenAPIHono<AppEnv>()
@@ -87,6 +95,22 @@ export const bookingRoutes = new OpenAPIHono<AppEnv>()
         throw new HTTPException(409, { message: 'This slot is no longer available' });
       const [booking] = await bookingRows(getDb(c.env.DB)).where(eq(coachBooking.id, id));
       if (!booking) throw new HTTPException(404, { message: 'Booking request not found' });
+      try {
+        await sendEmail(
+          c.env,
+          await bookingRequestEmail(
+            booking.memberName,
+            booking.startsAt,
+            booking.endsAt,
+            new URL('/coach-profile', c.env.APP_URL).toString(),
+            emailLogoUrl(c.env.APP_URL),
+          ),
+          [booking.coachEmail],
+          `booking-request-${booking.id}`,
+        );
+      } catch (error) {
+        console.error('Could not email coach about booking request', error);
+      }
       return c.json({ ...booking, createdAt: booking.createdAt.toISOString() }, 201);
     },
   )
@@ -181,6 +205,23 @@ export const bookingRoutes = new OpenAPIHono<AppEnv>()
         throw new HTTPException(409, {
           message: 'This request is no longer pending or the session has started',
         });
+      }
+      try {
+        await sendEmail(
+          c.env,
+          await bookingDecisionEmail(
+            status,
+            booking.coachName,
+            booking.startsAt,
+            booking.endsAt,
+            new URL('/coaches', c.env.APP_URL).toString(),
+            emailLogoUrl(c.env.APP_URL),
+          ),
+          [booking.memberEmail],
+          `booking-${status}-${booking.id}`,
+        );
+      } catch (error) {
+        console.error('Could not email member about booking decision', error);
       }
       return c.json({ ...booking, createdAt: booking.createdAt.toISOString() }, 200);
     },

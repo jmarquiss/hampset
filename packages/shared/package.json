@@ -6,7 +6,6 @@
     "**/*.css"
   ],
   "exports": {
-    "./audit": "./src/audit.ts",
     "./club": "./src/club.ts",
     "./coaching": "./src/coaching.ts",
     "./api": "./src/api.ts",

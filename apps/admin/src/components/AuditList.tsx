@@ -1,4 +1,3 @@
-import { formatAuditValue } from '@club/shared/audit';
 import {
   Card,
   DataTable,
@@ -27,6 +26,11 @@ const fieldLabels = {
   roles: 'Roles',
   status: 'Status',
 } as const;
+
+export function formatAuditValue(value: boolean | string | string[]): string {
+  if (typeof value === 'boolean') return value ? 'On' : 'Off';
+  return Array.isArray(value) ? value.join(', ') || 'No roles' : value;
+}
 
 function AuditDetails({ entry, onClose }: { entry: AuditEntry; onClose: () => void }) {
   const details = [

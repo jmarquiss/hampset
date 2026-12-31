@@ -1,7 +1,17 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { AuditList } from './AuditList';
+import { AuditList, formatAuditValue } from './AuditList';
+
+it.each([
+  { expected: 'On', value: true },
+  { expected: 'Off', value: false },
+  { expected: 'pending', value: 'pending' },
+  { expected: 'coach, captain', value: ['coach', 'captain'] },
+  { expected: 'No roles', value: [] },
+])('formats audit value $value', ({ expected, value }) => {
+  expect(formatAuditValue(value)).toBe(expected);
+});
 
 const state = vi.hoisted(() => ({
   action: 'update-roles',

@@ -157,7 +157,13 @@ CI runs migrations before deploying the new code, so the old code briefly runs a
 
 ### Adding scheduled jobs
 
-Members-app jobs live in `apps/app/worker/crons/`, one file per job with its test beside it. Each exports a `schedule` (a cron expression in UTC) and a `run` function. Add the job to the list in `crons/index.ts` and its schedule to `worker.triggers` in `apps/app/cloudflare.config.ts`. The free plan allows five schedules across the whole account.
+Members-app jobs live in `apps/app/worker/crons/`, one file per job with its test beside it. Register each UTC cron expression and its job in `crons/index.ts`, and add the expression to `worker.triggers` in `apps/app/cloudflare.config.ts`. The free plan allows five schedules across the whole account.
+
+The approval reminder runs on the `hampset-app` Worker at both 08:00 and 09:00 UTC. Cloudflare cron schedules use UTC, so the job checks each event's scheduled time in `Europe/London` and sends only on the event that lands at 09:00 local time (08:00 UTC in summer, 09:00 UTC in winter). This keeps the email at 09:00 through the BST change.
+
+When sign-ups are waiting for approval, Resend emails active members who have **Receive approval reminders** enabled. The setting starts off for each member. To enable it, open **Manage access → Members → Edit → Receive approval reminders → Save** in the admin dashboard. Recipients need Cloudflare Access to open the approval dashboard. Disabling or deleting a member stops reminders automatically.
+
+Reminders are sent from `noreply@hampset.co.uk`. Verify `hampset.co.uk` in Resend before deploying. In the Cloudflare dashboard, open **Workers & Pages → hampset-app → Settings → Variables and Secrets** and add `RESEND_API_KEY` as a secret. For local development, set `RESEND_API_KEY` in the ignored `apps/app/.dev.vars` file.
 
 ## Deploying
 

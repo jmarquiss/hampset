@@ -20,6 +20,8 @@ export const user = sqliteTable('user', {
   approvedAt: integer('approved_at', { mode: 'timestamp_ms' }),
   /** Set when an admin disables the member; null while they have access. */
   disabledAt: integer('disabled_at', { mode: 'timestamp_ms' }),
+  /** Include this active member in daily admin approval reminder emails. */
+  adminEmails: integer('admin_emails', { mode: 'boolean' }).notNull().default(false),
   /** Additive capabilities granted by an admin; kept separate from member access status. */
   roles: text('roles', { mode: 'json' }).$type<Role[]>().notNull().default([]),
   createdAt,
@@ -94,7 +96,14 @@ export const coachProfile = sqliteTable('coach_profile', {
   updatedAt,
 });
 
-export const auditActions = ['approve', 'disable', 'enable', 'delete', 'update-roles'] as const;
+export const auditActions = [
+  'approve',
+  'disable',
+  'enable',
+  'delete',
+  'update-roles',
+  'update-settings',
+] as const;
 export type AuditAction = (typeof auditActions)[number];
 
 /** One admin action on a member. The target's email is copied so entries outlive the user. */
@@ -107,9 +116,9 @@ export const auditLog = sqliteTable('audit_log', {
   createdAt,
   changes: text('changes', { mode: 'json' }).$type<
     {
-      after: string | string[];
-      before: string | string[];
-      field: 'roles' | 'status';
+      after: boolean | string | string[];
+      before: boolean | string | string[];
+      field: 'adminEmails' | 'roles' | 'status';
     }[]
   >(),
 });

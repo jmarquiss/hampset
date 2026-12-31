@@ -1,11 +1,14 @@
 import type { Context } from 'hono';
 
-import { type schema } from '@club/db';
-
 import type { AdminEnv } from '../env';
-import type { Member } from '../schemas/member.schema';
+import type { Member, MemberAction, MemberSettings } from '../schemas/member.schema';
 
-import { applyMemberAction, listMembers, updateMemberRoles } from '../services/member.service';
+import {
+  applyMemberAction,
+  listMembers,
+  updateMemberRoles,
+  updateMemberSettings,
+} from '../services/member.service';
 
 export async function getMembersController(c: Context<AdminEnv>) {
   return c.json(await listMembers(c.env.DB), 200);
@@ -20,10 +23,19 @@ export async function updateMemberRolesController(
   return updated ? c.body(null, 204) : c.json({ error: 'Member not found' }, 404);
 }
 
+export async function updateMemberSettingsController(
+  c: Context<AdminEnv>,
+  id: string,
+  settings: MemberSettings,
+) {
+  const updated = await updateMemberSettings(c.env.DB, id, settings, c.var.adminEmail);
+  return updated ? c.body(null, 204) : c.json({ error: 'Member not found' }, 404);
+}
+
 export async function memberActionController(
   c: Context<AdminEnv>,
   id: string,
-  action: Exclude<schema.AuditAction, 'update-roles'>,
+  action: 'delete' | MemberAction,
 ) {
   const result = await applyMemberAction(c.env.DB, {
     action,

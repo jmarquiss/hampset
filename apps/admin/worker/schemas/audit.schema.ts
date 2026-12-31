@@ -9,9 +9,9 @@ export const auditEntrySchema = z.object({
   changes: z
     .array(
       z.object({
-        after: z.union([z.string(), z.array(z.string())]),
-        before: z.union([z.string(), z.array(z.string())]),
-        field: z.enum(['roles', 'status']),
+        after: z.union([z.boolean(), z.string(), z.array(z.string())]),
+        before: z.union([z.boolean(), z.string(), z.array(z.string())]),
+        field: z.enum(['adminEmails', 'roles', 'status']),
       }),
     )
     .nullable(),

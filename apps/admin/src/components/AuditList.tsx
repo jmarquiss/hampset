@@ -18,10 +18,23 @@ const actionLabels = {
   disable: 'Disabled',
   enable: 'Re-enabled',
   'update-roles': 'Updated roles',
+  'update-settings': 'Updated member settings',
 } satisfies Record<AuditEntry['action'], string>;
 
-const displayValue = (value: string | string[]) =>
-  Array.isArray(value) ? value.join(', ') || 'No roles' : value;
+const fieldLabels = {
+  adminEmails: 'Approval reminder emails',
+  roles: 'Roles',
+  status: 'Status',
+} as const;
+
+const displayValue = (value: boolean | string | string[]) =>
+  typeof value === 'boolean'
+    ? value
+      ? 'On'
+      : 'Off'
+    : Array.isArray(value)
+      ? value.join(', ') || 'No roles'
+      : value;
 
 function AuditDetails({ entry, onClose }: { entry: AuditEntry; onClose: () => void }) {
   const details = [
@@ -46,7 +59,7 @@ function AuditDetails({ entry, onClose }: { entry: AuditEntry; onClose: () => vo
       {entry.changes?.length ? (
         <DataTable
           columns={[
-            { cell: (change) => (change.field === 'roles' ? 'Roles' : 'Status'), header: 'Field' },
+            { cell: (change) => fieldLabels[change.field], header: 'Field' },
             { cell: (change) => displayValue(change.before), header: 'Before' },
             { cell: (change) => displayValue(change.after), header: 'After' },
           ]}

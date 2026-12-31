@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => ({
       }),
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
+      RESEND_API_KEY: bindings.secret(),
     },
     name: 'hampset-app',
     observability: {
@@ -30,6 +31,12 @@ export default defineConfig(({ mode }) => ({
     triggers: [
       triggers.scheduled({
         schedule: '0 3 * * *',
+      }),
+      triggers.scheduled({
+        schedule: '0 8 * * *',
+      }),
+      triggers.scheduled({
+        schedule: '0 9 * * *',
       }),
     ],
     workersDev: false,

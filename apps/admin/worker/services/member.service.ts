@@ -1,9 +1,9 @@
 import type { BatchItem } from 'drizzle-orm/batch';
 
 import { getDb, memberStatus, schema, statusIs, type DB, type MemberStatus } from '@club/db';
-import { and, eq, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, ne, or, sql, type SQL } from 'drizzle-orm';
 
-import type { Member } from '../schemas/member.schema';
+import type { Member, MemberAction, MemberSettings } from '../schemas/member.schema';
 
 const { auditLog, user } = schema;
 
@@ -13,7 +13,7 @@ const { auditLog, user } = schema;
  * users and cascades to their sessions and linked Google account.
  */
 const actions: Record<
-  Exclude<schema.AuditAction, 'update-roles'>,
+  'delete' | MemberAction,
   { from: MemberStatus[]; run: (db: DB, where: SQL) => BatchItem<'sqlite'> }
 > = {
   approve: {
@@ -40,6 +40,7 @@ const actions: Record<
 export async function listMembers(database: D1Database): Promise<Member[]> {
   const users = await getDb(database).query.user.findMany({
     columns: {
+      adminEmails: true,
       approvedAt: true,
       createdAt: true,
       disabledAt: true,
@@ -64,16 +65,47 @@ export async function updateMemberRoles(
   submittedRoles: Member['roles'],
   actorEmail: string,
 ) {
+  return updateMemberSettings(database, id, { roles: submittedRoles }, actorEmail, 'update-roles');
+}
+
+/** Updates only supplied member settings and records their before/after values atomically. */
+export async function updateMemberSettings(
+  database: D1Database,
+  id: string,
+  settings: MemberSettings,
+  actorEmail: string,
+  action: 'update-roles' | 'update-settings' = 'update-settings',
+) {
   const db = getDb(database);
-  const roles = [...new Set(submittedRoles)].sort();
+  const roles = settings.roles ? [...new Set(settings.roles)].sort() : undefined;
   const target = eq(user.id, id);
-  const changed = and(
-    target,
-    sql`(
-    exists (select value from json_each(${user.roles}) except select value from json_each(${JSON.stringify(roles)}))
-    or exists (select value from json_each(${JSON.stringify(roles)}) except select value from json_each(${user.roles}))
-  )`,
-  );
+  const changedFields: SQL[] = [];
+  const changeJson: SQL[] = [];
+  const updates: Partial<typeof user.$inferInsert> = { updatedAt: new Date() };
+
+  if (roles !== undefined) {
+    const rolesChanged = sql`(
+      exists (select value from json_each(${user.roles}) except select value from json_each(${JSON.stringify(roles)}))
+      or exists (select value from json_each(${JSON.stringify(roles)}) except select value from json_each(${user.roles}))
+    )`;
+    changedFields.push(rolesChanged);
+    changeJson.push(
+      sql`case when ${rolesChanged} then json_object('field', 'roles', 'before', json(${user.roles}), 'after', json(${JSON.stringify(roles)})) end`,
+    );
+    updates.roles = roles;
+  }
+
+  if (settings.adminEmails !== undefined) {
+    const adminEmailsChanged = ne(user.adminEmails, settings.adminEmails);
+    changedFields.push(adminEmailsChanged);
+    changeJson.push(
+      sql`case when ${adminEmailsChanged} then json_object('field', 'adminEmails', 'before', json(case when ${user.adminEmails} then 'true' else 'false' end), 'after', json(case when ${settings.adminEmails} then 'true' else 'false' end)) end`,
+    );
+    updates.adminEmails = settings.adminEmails;
+  }
+
+  const changed = and(target, changedFields.length ? or(...changedFields) : sql`0`);
+  if (changeJson.length === 0) return false;
   const results = await db.batch([
     db.insert(auditLog).select(
       db
@@ -81,20 +113,21 @@ export async function updateMemberRoles(
         .select({
           id: sql<number>`null`.as('id'),
           actorEmail: sql<string>`${actorEmail}`.as('actor_email'),
-          action: sql<schema.AuditAction>`'update-roles'`.as('action'),
+          action: sql<schema.AuditAction>`${action}`.as('action'),
           targetUserId: user.id,
           targetEmail: user.email,
           createdAt: sql<Date>`${Date.now()}`.as('created_at'),
-          changes:
-            sql`json_array(json_object('field', 'roles', 'before', json(${user.roles}), 'after', json(${JSON.stringify(roles)})))`.as(
-              'changes',
-            ),
+          changes: sql`
+            (select json_group_array(json(value)) from json_each(
+              json_array(${sql.join(changeJson, sql`, `)})
+            ) where type = 'object')
+          `.as('changes'),
         })
         /* eslint-enable perfectionist/sort-objects */
         .from(user)
         .where(changed),
     ),
-    db.update(user).set({ roles, updatedAt: new Date() }).where(target).returning({ id: user.id }),
+    db.update(user).set(updates).where(target).returning({ id: user.id }),
   ]);
 
   return results[1].length > 0;
@@ -108,11 +141,7 @@ export type MemberActionResult =
 /** Applies the state change and its audit record in a single database batch. */
 export async function applyMemberAction(
   database: D1Database,
-  {
-    action,
-    actorEmail,
-    id,
-  }: { action: Exclude<schema.AuditAction, 'update-roles'>; actorEmail: string; id: string },
+  { action, actorEmail, id }: { action: 'delete' | MemberAction; actorEmail: string; id: string },
 ): Promise<MemberActionResult> {
   const db = getDb(database);
   const { from, run } = actions[action];

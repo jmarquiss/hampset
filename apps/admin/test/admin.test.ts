@@ -176,6 +176,47 @@ describe('member actions', () => {
     );
   });
 
+  it('updates reminder preference without overwriting omitted settings and audits changed fields', async () => {
+    const member = await addMember('active');
+    expect((await call('/members')).body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ adminEmails: false, id: member.id, roles: [] }),
+      ]),
+    );
+
+    expect((await call(`/members/${member.id}`, 'PATCH', { adminEmails: true })).status).toBe(204);
+    let saved = await db.query.user.findFirst({ where: eq(schema.user.id, member.id) });
+    expect(saved).toMatchObject({ adminEmails: true, roles: [] });
+
+    expect((await call(`/members/${member.id}`, 'PATCH', { roles: ['coach'] })).status).toBe(204);
+    saved = await db.query.user.findFirst({ where: eq(schema.user.id, member.id) });
+    expect(saved).toMatchObject({ adminEmails: true, roles: ['coach'] });
+
+    const audits = await db.query.auditLog.findMany({
+      orderBy: (audit, { asc }) => asc(audit.id),
+      where: eq(schema.auditLog.targetUserId, member.id),
+    });
+    expect(audits.map((entry) => entry.changes)).toEqual([
+      [{ after: true, before: false, field: 'adminEmails' }],
+      [{ after: ['coach'], before: [], field: 'roles' }],
+    ]);
+    expect((await call('/members')).body).toEqual(
+      expect.arrayContaining([expect.objectContaining({ adminEmails: true, id: member.id })]),
+    );
+  });
+
+  it('accepts combined settings but audits only fields that actually changed', async () => {
+    const member = await addMember('active');
+    expect(
+      (await call(`/members/${member.id}`, 'PATCH', { adminEmails: true, roles: [] })).status,
+    ).toBe(204);
+    const [audit] = await db.query.auditLog.findMany({
+      where: eq(schema.auditLog.targetUserId, member.id),
+    });
+    expect(audit?.changes).toEqual([{ after: true, before: false, field: 'adminEmails' }]);
+    expect((await call(`/members/${member.id}`, 'PATCH', {})).status).toBe(400);
+  });
+
   it.each([
     { after: 'active', audit: 'approve', from: 'pending', method: 'POST', path: '/approve' },
     { after: 'disabled', audit: 'disable', from: 'pending', method: 'POST', path: '/disable' },

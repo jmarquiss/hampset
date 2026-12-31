@@ -3,6 +3,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import {
   getMembersController,
   memberActionController,
+  updateMemberSettingsController,
   updateMemberRolesController,
 } from '../controllers/member.controller';
 import {
@@ -10,6 +11,7 @@ import {
   memberIdParamsSchema,
   memberSchema,
   updateMemberRolesSchema,
+  updateMemberSettingsSchema,
 } from '../schemas/member.schema';
 import { createApiRouter, errorResponse } from './shared';
 
@@ -35,6 +37,24 @@ const updateRolesRoute = createRoute({
   responses: {
     204: { description: 'Member roles updated.' },
     400: errorResponse('Invalid role list.'),
+    404: errorResponse('Member not found.'),
+  },
+  tags: ['Members'],
+});
+
+const updateMemberSettingsRoute = createRoute({
+  method: 'patch',
+  path: '/members/{id}',
+  request: {
+    body: {
+      content: { 'application/json': { schema: updateMemberSettingsSchema } },
+      required: true,
+    },
+    params: memberIdParamsSchema,
+  },
+  responses: {
+    204: { description: 'Member settings updated.' },
+    400: errorResponse('Provide at least one member setting.'),
     404: errorResponse('Member not found.'),
   },
   tags: ['Members'],
@@ -69,6 +89,9 @@ export const memberRoutes = createApiRouter()
   .openapi(listMembersRoute, getMembersController)
   .openapi(updateRolesRoute, (c) =>
     updateMemberRolesController(c, c.req.valid('param').id, c.req.valid('json').roles),
+  )
+  .openapi(updateMemberSettingsRoute, (c) =>
+    updateMemberSettingsController(c, c.req.valid('param').id, c.req.valid('json')),
   )
   .openapi(memberActionRoute, (c) =>
     memberActionController(c, c.req.valid('param').id, c.req.valid('param').action),

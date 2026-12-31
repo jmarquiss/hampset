@@ -101,6 +101,7 @@ export const bookingRoutes = new OpenAPIHono<AppEnv>()
           await bookingRequestEmail(
             booking.memberName,
             booking.startsAt,
+            booking.endsAt,
             new URL('/coach-profile', c.env.APP_URL).toString(),
             emailLogoUrl(c.env.APP_URL),
           ),
@@ -212,6 +213,7 @@ export const bookingRoutes = new OpenAPIHono<AppEnv>()
             status,
             booking.coachName,
             booking.startsAt,
+            booking.endsAt,
             new URL('/coaches', c.env.APP_URL).toString(),
             emailLogoUrl(c.env.APP_URL),
           ),

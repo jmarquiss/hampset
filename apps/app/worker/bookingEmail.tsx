@@ -17,12 +17,24 @@ const actionStyle = {
   textDecoration: 'none',
 };
 
-const sessionTime = (value: string) =>
-  new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Europe/London',
-  }).format(new Date(value));
+const sessionDate = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'full',
+  timeZone: 'Europe/London',
+});
+const sessionTime = new Intl.DateTimeFormat('en-GB', {
+  timeStyle: 'short',
+  timeZone: 'Europe/London',
+});
+
+function formatSession(startsAt: string, endsAt: string) {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+  const startDate = sessionDate.format(start);
+  const endDate = sessionDate.format(end);
+  return startDate === endDate
+    ? `${startDate}, ${sessionTime.format(start)} to ${sessionTime.format(end)}`
+    : `${startDate}, ${sessionTime.format(start)} to ${endDate}, ${sessionTime.format(end)}`;
+}
 
 function actionButton(label: string, url: string) {
   return (
@@ -35,22 +47,22 @@ function actionButton(label: string, url: string) {
 export function bookingRequestEmail(
   memberName: string,
   startsAt: string,
+  endsAt: string,
   actionUrl: string,
   logoUrl: string,
 ): Promise<EmailContent> {
-  const time = sessionTime(startsAt);
+  const session = formatSession(startsAt, endsAt);
   return createEmail({
     content: (
       <>
-        <Heading as="h1">New session request</Heading>
-        <Text>
-          {memberName} requested a coaching session for {time}.
-        </Text>
+        <Heading as="h1">{session}</Heading>
+        <Text>Requested by {memberName}</Text>
+        <Text>Awaiting coach approval</Text>
         {actionButton('Review request', actionUrl)}
       </>
     ),
     logoUrl,
-    preview: `${memberName} requested a session for ${time}.`,
+    preview: `${session} · Requested by ${memberName}`,
     subject: `New session request from ${memberName}`,
   });
 }
@@ -59,24 +71,24 @@ export function bookingDecisionEmail(
   status: 'confirmed' | 'rejected',
   coachName: string,
   startsAt: string,
+  endsAt: string,
   actionUrl: string,
   logoUrl: string,
 ): Promise<EmailContent> {
   const accepted = status === 'confirmed';
-  const time = sessionTime(startsAt);
-  const message = accepted
-    ? `${coachName} accepted your coaching session request for ${time}.`
-    : `${coachName} declined your coaching session request for ${time}.`;
+  const session = formatSession(startsAt, endsAt);
+  const statusLabel = accepted ? 'Confirmed' : 'Declined';
   return createEmail({
     content: (
       <>
-        <Heading as="h1">Request {accepted ? 'accepted' : 'declined'}</Heading>
-        <Text>{message}</Text>
+        <Heading as="h1">{session}</Heading>
+        <Text>Coach: {coachName}</Text>
+        <Text>{statusLabel}</Text>
         {actionButton(accepted ? 'View your sessions' : 'Find another session', actionUrl)}
       </>
     ),
     logoUrl,
-    preview: message,
+    preview: `${session} · Coach: ${coachName} · ${statusLabel}`,
     subject: `Your session request was ${accepted ? 'accepted' : 'declined'}`,
   });
 }

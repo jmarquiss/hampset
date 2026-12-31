@@ -1,5 +1,5 @@
 import { api } from '@club/shared/api';
-import { ButtonLink, ErrorText, Loading, PageHeader } from '@club/shared/ui';
+import { ButtonLink, ErrorText, Loading, PageHeader, Tabs } from '@club/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useOutletContext } from 'react-router';
 
@@ -22,10 +22,10 @@ export function EditCoachProfile() {
   return (
     <>
       <PageHeader
-        title="My coach profile"
+        title="My coaching"
         action={
           <ButtonLink as={Link} to="/coaches" variant="secondary">
-            View coaches
+            View coaching
           </ButtonLink>
         }
       />
@@ -34,13 +34,26 @@ export function EditCoachProfile() {
       ) : error ? (
         <ErrorText error={error} />
       ) : (
-        <>
-          <CoachProfileForm memberName={me.name} profile={data} />
-          <div className="mt-6">
-            <BookingRequests incoming />
-          </div>
-          <ManageAvailability />
-        </>
+        <Tabs
+          label="Coach management"
+          items={[
+            {
+              content: <BookingRequests incoming />,
+              id: 'sessions',
+              label: 'Sessions',
+            },
+            {
+              content: <CoachProfileForm memberName={me.name} profile={data} />,
+              id: 'profile',
+              label: 'Profile',
+            },
+            {
+              content: <ManageAvailability />,
+              id: 'availability',
+              label: 'Availability',
+            },
+          ]}
+        />
       )}
     </>
   );

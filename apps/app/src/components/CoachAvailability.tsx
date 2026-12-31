@@ -103,12 +103,8 @@ export function CoachAvailability({
     return slotsOnDay.every((slot) => slot.isBooked) ? 'full' : 'available';
   };
   return (
-    <Card title="Coaching availability">
-      {!editable && (
-        <p className="mb-4 text-sm text-muted">
-          Times are shown in your local time zone. Requests need coach approval.
-        </p>
-      )}
+    <Card title={editable ? undefined : 'Coaching availability'}>
+      {!editable && <p className="mb-4 text-sm text-muted">Requests need coach approval.</p>}
       {slots.length === 0 && (
         <p className="mb-4">No upcoming coaching availability has been added yet.</p>
       )}
@@ -180,7 +176,7 @@ export function CoachAvailability({
                 >
                   <div className="min-w-0 space-y-2">
                     <span className="block">
-                      {startTime} – {timeFormat.format(endsAt)}
+                      {startTime} to {timeFormat.format(endsAt)}
                       {calendarDateKey(endsAt) !== calendarDateKey(startsAt) && (
                         <span className="text-xs text-muted">
                           {' '}

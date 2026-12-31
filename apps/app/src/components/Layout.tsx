@@ -56,7 +56,7 @@ export function Layout() {
               Home
             </NavItem>
             <NavItem as={NavLink} to="/coaches">
-              Coaches
+              Coaching
             </NavItem>
           </>
         )

@@ -44,6 +44,30 @@ describe('Calendar', () => {
     expect(onMonthChange).toHaveBeenLastCalledWith(new Date(2026, 11, 1));
   });
 
+  it('disables dates before the minimum and prevents navigating to earlier months', () => {
+    render(
+      <Calendar
+        minDate="2027-01-15"
+        month={new Date(2027, 0, 1)}
+        selectedDate="2027-01-15"
+        onMonthChange={vi.fn()}
+        onSelectDate={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Previous month' }).hasAttribute('disabled')).toBe(
+      true,
+    );
+    expect(
+      screen
+        .getByRole('button', { name: /Thursday, 14 January 2027/ })
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
+    expect(
+      screen.getByRole('button', { name: /Friday, 15 January 2027/ }).getAttribute('aria-disabled'),
+    ).toBeNull();
+  });
+
   it('formats local date keys with padded months and days', () => {
     expect(calendarDateKey(new Date(2026, 0, 2, 23, 30))).toBe('2026-01-02');
   });

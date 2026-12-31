@@ -74,6 +74,7 @@ export function CoachAvailability({
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0">
           <Calendar
+            minDate={today}
             month={month}
             onMonthChange={setMonth}
             selectedDate={selected}

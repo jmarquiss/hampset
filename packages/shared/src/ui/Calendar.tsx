@@ -43,6 +43,7 @@ export function Calendar({
   className,
   getDayDescription,
   getDayStatus,
+  minDate,
   month,
   onMonthChange,
   onSelectDate,
@@ -52,6 +53,8 @@ export function Calendar({
   className?: string;
   getDayDescription?: (date: Date) => string;
   getDayStatus?: (date: Date) => CalendarDayStatus;
+  /** Earliest selectable date in YYYY-MM-DD format. */
+  minDate?: string;
   month: Date;
   onMonthChange: (month: Date) => void;
   onSelectDate: (date: string) => void;
@@ -65,6 +68,7 @@ export function Calendar({
         aria-label="Calendar"
         className={className}
         firstDayOfWeek="mon"
+        minValue={minDate ? parseDate(minDate) : undefined}
         value={selectedDate ? parseDate(selectedDate) : null}
         focusedValue={parseDate(calendarDateKey(month))}
         onChange={(date) => {
@@ -117,10 +121,11 @@ export function Calendar({
                     }
                   />
                 )}
-                className={({ isOutsideMonth, isSelected }) =>
+                className={({ isDisabled, isOutsideMonth, isSelected }) =>
                   cx(
                     'relative min-h-11 rounded-sm border px-1 py-2 text-center outline-offset-2 data-focus-visible:outline-2 data-focus-visible:outline-brand sm:px-2',
                     isOutsideMonth && 'invisible',
+                    isDisabled && 'cursor-not-allowed opacity-40',
                     getDayStatus
                       ? dayStatusClasses[getDayStatus(date.toDate(getLocalTimeZone()))]
                       : isSelected

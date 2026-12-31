@@ -57,7 +57,7 @@ export function bookingRequestEmail(
       <>
         <Heading as="h1">Coaching session request</Heading>
         <Text>
-          {memberName} requested a coaching session for {session}. Awaiting coach approval.
+          {memberName} requested a coaching session for {session}.
         </Text>
         {actionButton('Review request', actionUrl)}
       </>
